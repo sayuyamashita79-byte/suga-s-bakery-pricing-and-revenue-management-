@@ -1,0 +1,1565 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Suga's Bakery Manager</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one app shell. Header with tabs on wide screens, bottom tab bar on phones.
+   Content = stacked cards; forms open in a sheet that is full screen on phones. */
+:root {
+  --bg: #F6F1F4;
+  --surface: #FFFFFF;
+  --surface-2: #FAF6F8;
+  --ink: #2A1822;
+  --muted: #776270;
+  --line: #E9DDE4;
+  --accent: #B3245F;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #F8E2EB;
+  --ok: #23774A; --ok-soft: #DDF2E6;
+  --warn: #8F5B00; --warn-soft: #FCEFD3;
+  --bad: #B42318; --bad-soft: #FCE3E0;
+  --info: #2F5E9E; --info-soft: #E3ECF8;
+  --shadow: 0 1px 2px rgba(60,20,40,.06), 0 4px 14px rgba(60,20,40,.06);
+  /* the invoice preview is paper: it stays light in both themes on purpose */
+  --paper: #FFFFFF; --paper-ink: #2A1822; --paper-muted: #6E5A66; --paper-line: #E9DDE4;
+  --paper-accent: #B3245F; --paper-soft: #F8E2EB; --paper-ok: #23774A; --paper-ok-soft: #DDF2E6;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161015; --surface: #211920; --surface-2: #2A2028; --ink: #F5EAF0; --muted: #B9A4B0; --line: #3A2C36;
+    --accent: #F2729F; --accent-ink: #1C0E15; --accent-soft: #432235;
+    --ok: #74D59D; --ok-soft: #1D3528; --warn: #F2BC55; --warn-soft: #3B2F15; --bad: #FF8F84; --bad-soft: #42201D;
+    --info: #8DB4F0; --info-soft: #1F2C42; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161015; --surface: #211920; --surface-2: #2A2028; --ink: #F5EAF0; --muted: #B9A4B0; --line: #3A2C36;
+  --accent: #F2729F; --accent-ink: #1C0E15; --accent-soft: #432235;
+  --ok: #74D59D; --ok-soft: #1D3528; --warn: #F2BC55; --warn-soft: #3B2F15; --bad: #FF8F84; --bad-soft: #42201D;
+  --info: #8DB4F0; --info-soft: #1F2C42; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num, .money { font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+
+/* shell */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.brand .mark { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--accent); }
+.brand .sub { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.tabs { display: flex; gap: 4px; margin-left: auto; }
+.tab { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 14px; }
+.tab:hover { background: var(--surface-2); color: var(--ink); }
+.tab.on { background: var(--accent-soft); color: var(--accent); }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--ink); flex: none; }
+.icon-btn.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.bottom { display: none; }
+main { max-width: 1120px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 820px) {
+  .tabs { display: none; }
+  .top-in { justify-content: space-between; }
+  .bottom { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
+  .bottom button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted); padding: 4px 0; border-radius: 10px; min-width: 0; }
+  .bottom button.on { color: var(--accent); }
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* type + bits */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.grow { flex: 1; min-width: 0; }
+.stack { display: grid; gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 820px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font-size: 18px; font-weight: 700; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.big { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); padding: 9px 16px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.danger { color: var(--bad); border-color: var(--bad-soft); background: var(--bad-soft); }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.link { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; font-size: 14px; }
+
+.actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 820px) { .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .action { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; } .action .ic { width: 34px; height: 34px; } .action b { font-size: 14px; } }
+.action { display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.action .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
+.action b { display: block; font-size: 15px; }
+.action span { font-size: 12.5px; color: var(--muted); }
+.action:hover { border-color: var(--accent); }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.chip.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.chip.info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+.chip.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+.list { display: grid; gap: 8px; }
+.item { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; width: 100%; min-width: 0; }
+button.item:hover { border-color: var(--accent); }
+.item .main { flex: 1; min-width: 0; }
+.item .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .end { text-align: right; flex: none; }
+.datebox { width: 46px; flex: none; text-align: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); padding: 4px 0; line-height: 1.1; }
+.datebox b { display: block; font-family: var(--display); font-size: 19px; }
+.datebox span { font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.datebox.late { background: var(--bad-soft); color: var(--bad); }
+.datebox.none { background: var(--surface-2); color: var(--muted); }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; flex: none; font-size: 14px; }
+.sep { height: 1px; background: var(--line); margin: 12px 0; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+.kv .v { text-align: right; font-variant-numeric: tabular-nums; }
+.kv .total { font-weight: 700; border-top: 1px solid var(--line); padding-top: 6px; }
+
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.subtab { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.subtab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.banner { border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; background: var(--info-soft); color: var(--info); }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); }
+.empty h3 { color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+.empty .row { justify-content: center; margin-top: 12px; }
+
+/* forms */
+.field { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.field > label, .label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); }
+.input, select.input, textarea.input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+textarea.input { min-height: 64px; resize: vertical; }
+.input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.affix { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.affix:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.affix span { padding: 0 0 0 12px; color: var(--muted); }
+.affix span.after { padding: 0 12px 0 0; }
+.affix input { border: 0; background: none; padding: 10px 12px 10px 6px; width: 100%; min-width: 0; outline: none; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fields .full { grid-column: 1 / -1; }
+@media (max-width: 560px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; font-weight: 500; }
+.chips button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.section-title { font-family: var(--display); font-size: 16px; font-weight: 700; margin: 6px 0 2px; }
+
+/* sheet */
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(30, 10, 22, .45); display: grid; place-items: center; padding: 20px; }
+.sheet { background: var(--bg); border-radius: 18px; width: min(760px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.sheet.wide { width: min(1000px, 100%); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.sheet-head h2 { font-size: 20px; }
+.sheet-body { padding: 18px; overflow: auto; display: grid; gap: 16px; }
+.sheet-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; align-items: center; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+.sheet-foot .left { margin-right: auto; }
+@media (max-width: 640px) {
+  .overlay { padding: 0; place-items: stretch; }
+  .sheet, .sheet.wide { width: 100%; max-height: none; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
+}
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.resultbox { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; position: sticky; top: 0; }
+
+.lines { display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: minmax(0, 2fr) 80px 120px 88px 34px; gap: 6px; align-items: center; }
+.line .cost { text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.line .cost.err { color: var(--bad); font-size: 12px; text-align: left; }
+.line .x { border: 0; background: none; color: var(--muted); width: 34px; height: 34px; border-radius: 8px; }
+.line .x:hover { background: var(--bad-soft); color: var(--bad); }
+@media (max-width: 560px) {
+  .line { grid-template-columns: 1fr 1fr 34px; }
+  .line select.ingsel { grid-column: 1 / -1; }
+  .line .cost { grid-column: 1 / 3; text-align: left; }
+}
+
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); flex: none; }
+.stepper button { border: 0; background: none; width: 38px; height: 38px; font-size: 20px; color: var(--accent); }
+.stepper input { width: 56px; border: 0; text-align: center; background: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.table-wrap { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+table.t td { padding: 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.t td.r, table.t th.r { text-align: right; }
+table.t tr.click { cursor: pointer; }
+table.t tr.click:hover td { background: var(--surface-2); }
+
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: end; height: 160px; margin-top: 8px; }
+.bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 12px; min-width: 0; }
+.bar i { display: block; width: 70%; max-width: 46px; border-radius: 6px 6px 2px 2px; background: var(--ok); }
+.bar i.neg { background: var(--bad); }
+.bar i.none { background: var(--line); }
+.bar .lbl { color: var(--muted); }
+
+.items { display: grid; gap: 8px; }
+.itemrow { display: grid; grid-template-columns: minmax(0, 1fr) 64px 130px 92px 34px; gap: 6px; align-items: center; }
+.itemrow.head .label { font-size: 12px; }
+.itemrow .amt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.itemrow .x { border: 0; background: none; color: var(--muted); width: 34px; height: 34px; border-radius: 8px; }
+.itemrow .x:hover { background: var(--bad-soft); color: var(--bad); }
+@media (max-width: 560px) {
+  .itemrow { grid-template-columns: 64px minmax(0, 1fr) 34px; }
+  .itemrow .desc { grid-column: 1 / -1; }
+  .itemrow .amt { grid-column: 1 / -1; }
+  .itemrow.head { display: none; }
+}
+.paper { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--line); border-radius: 12px; padding: 32px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.paper .table-wrap table.t th { color: var(--paper-muted); border-color: var(--paper-line); background: var(--paper-soft); }
+.paper .table-wrap table.t td { border-color: var(--paper-line); }
+.inv-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.inv-biz { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--paper-accent); }
+.inv-small { font-size: 13px; color: var(--paper-muted); }
+.inv-meta { text-align: right; font-size: 13px; color: var(--paper-muted); }
+.inv-meta b { color: var(--paper-ink); font-weight: 600; }
+.inv-title { font-family: var(--display); font-size: 24px; font-weight: 800; color: var(--paper-ink); letter-spacing: .06em; text-transform: uppercase; }
+.inv-rule { height: 1px; background: var(--paper-line); margin: 20px 0; }
+.inv-totals { margin: 14px 0 0 auto; width: min(320px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 6px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.inv-totals .r { text-align: right; padding-left: 16px; }
+.inv-due { background: var(--paper-soft); color: var(--paper-accent); font-weight: 800; padding: 8px 10px; font-size: 15px; }
+.inv-due.ok { background: var(--paper-ok-soft); color: var(--paper-ok); }
+.inv-totals .inv-due:not(.r) { border-radius: 8px 0 0 8px; }
+.inv-totals .inv-due.r { border-radius: 0 8px 8px 0; }
+.inv-note { margin-top: 16px; color: var(--paper-accent); font-style: italic; }
+.stamp { position: absolute; top: 118px; right: 36px; transform: rotate(-10deg); border: 3px solid var(--paper-ok); color: var(--paper-ok); font-family: var(--display); font-weight: 800; font-size: 26px; padding: 2px 14px; border-radius: 8px; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
+@media (max-width: 560px) { .paper { padding: 18px; } .inv-meta { text-align: left; } .stamp { top: 12px; right: 12px; font-size: 18px; } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
+@media (max-width: 820px) { .toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); } }
+.boot { max-width: 520px; margin: 18vh auto; text-align: center; color: var(--muted); padding: 0 16px; }
+.boot b { display: block; font-family: var(--display); font-size: 28px; color: var(--accent); }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--bad-soft); color: var(--bad); padding: 8px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.checklist { display: grid; gap: 8px; counter-reset: s; }
+.checklist button { display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.checklist .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px; flex: none; }
+.checklist .n.done { background: var(--ok); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: rise .18s ease-out; }
+  @keyframes rise { from { transform: translateY(12px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+</style>
+
+<div id="app"><div class="boot"><b>Suga's</b>Opening the Bakery Manager…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+(function () {
+"use strict";
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+const html = htm.bind(React.createElement);
+
+/* ---------------- constants ---------------- */
+const UNITS = {
+  "cup": ["Volume", 236.588], "tbsp": ["Volume", 14.7868], "tsp": ["Volume", 4.92892], "each": ["Count", 1], "dozen": ["Count", 12],
+  "g": ["Weight", 1], "kg": ["Weight", 1000], "oz": ["Weight", 28.3495], "lb": ["Weight", 453.592], "stick (butter)": ["Weight", 113.398],
+  "ml": ["Volume", 1], "l": ["Volume", 1000], "fl oz": ["Volume", 29.5735], "pint": ["Volume", 473.176], "quart": ["Volume", 946.353], "gallon": ["Volume", 3785.41],
+};
+const UNIT_NAMES = Object.keys(UNITS);
+const CUP_ML = 236.588;
+// typical grams in 1 cup (King Arthur Baking ingredient weight chart)
+const GPC = [["cake flour", 120], ["flour", 120], ["brown sugar", 213], ["powdered sugar", 113], ["confectioners", 113], ["cocoa", 84],
+  ["cream cheese", 227], ["butter", 227], ["oil", 198], ["baking powder", 192], ["baking soda", 288], ["salt", 288], ["oats", 89],
+  ["chocolate chip", 170], ["sugar", 198]];
+const ORDER_TYPES = ["Birthday", "Wedding", "Baby shower", "Graduation", "Holiday", "Corporate / catering", "Other"];
+const STATUSES = ["Inquiry", "Quote sent", "Confirmed", "Ready", "Done", "Cancelled"];
+const SOURCES = ["Instagram", "TikTok", "Facebook", "Google", "Website", "Word of mouth", "Repeat customer", "Walk-in", "Event", "ezCater", "Other"];
+const CATEGORIES = ["Ingredients", "Packaging", "Cleaning", "Equipment", "Other"];
+const DEFAULT_SETTINGS = {
+  bills: [{ name: "Rent", amount: 2500 }, { name: "Electricity", amount: 600 }, { name: "Gas", amount: 300 },
+          { name: "Phone", amount: 115.52 }, { name: "Insurance", amount: 114.14 }],
+  staffPay: 2100, ownerPay: 0,
+  loans: [{ name: "Personal loan (friend)", amount: 1000 }, { name: "BiGAustin loan", amount: 329.93 }], includeLoans: false,
+  hours: 120, cardFee: 0.032, targetProfit: 0.15, roundTo: 0.25,
+  rushPct: 0.2, delBase: 10, delMile: 1.5, depositPct: 0.5,
+  stores: ["Sam's Club", "Costco", "Restaurant Depot", "H-E-B", "Amazon"],
+  bizName: "Suga's Cakery", bizAddress: "1100 Grand Ave Pkwy #112, Pflugerville, TX", bizPhone: "", bizEmail: "",
+  payInfo: "", invoiceNote: "Thank you for choosing Suga's Cakery!",
+};
+
+/* ---------------- helpers ---------------- */
+const num = (v) => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const has = (v) => v !== undefined && v !== null && v !== "";
+const fm = (n) => (n < 0 ? "-" : "") + "$" + Math.abs(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fm0 = (n) => (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n || 0)).toLocaleString("en-US");
+const pct = (n) => (Math.round((n || 0) * 1000) / 10).toString() + "%";
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseD = (s) => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
+const diffDays = (a, b) => Math.round((parseD(a) - parseD(b)) / 86400000);
+const fmtDate = (s) => (s ? parseD(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
+const fmtDay = (s) => (s ? parseD(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "");
+const monthKey = (s) => String(s || "").slice(0, 7);
+const monthLabel = (k, short) => { const [y, m] = k.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-US", short ? { month: "short" } : { month: "long", year: "numeric" }); };
+const shiftMonth = (k, n) => { const [y, m] = k.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const nextOccurrence = (s) => {
+  if (!s || s.length < 10) return null;
+  const t = today(); const md = s.slice(5); let y = Number(t.slice(0, 4));
+  let c = `${y}-${md}`; if (c < t) c = `${y + 1}-${md}`; return c;
+};
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const slug = (s) => (String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "c").slice(0, 80);
+const nkey = (s) => String(s || "").trim().toLowerCase();
+const initials = (s) => String(s || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const guessGpc = (name) => { const n = nkey(name); for (const [k, v] of GPC) if (n.includes(k)) return v; return 0; };
+const roundUp = (v, step) => (step > 0 ? Math.ceil(v / step - 1e-9) * step : v);
+const sum = (arr, f) => arr.reduce((a, x) => a + (f ? f(x) : x), 0);
+
+function rates(S) {
+  const bills = sum(S.bills || [], (b) => num(b.amount));
+  const pay = num(S.staffPay) + num(S.ownerPay);
+  const loans = sum(S.loans || [], (l) => num(l.amount));
+  const hours = num(S.hours);
+  const overhead = hours > 0 ? (bills + (S.includeLoans ? loans : 0)) / hours : 0;
+  const labor = hours > 0 ? pay / hours : 0;
+  return { bills, pay, loans, hours, overhead, labor, perHour: overhead + labor, perMin: (overhead + labor) / 60 };
+}
+function ingBase(ing) {
+  const u = UNITS[ing && ing.unit];
+  if (!u || !(num(ing.price) > 0) || !(num(ing.amount) > 0)) return null;
+  return { type: u[0], per: num(ing.price) / (num(ing.amount) * u[1]) };
+}
+const BASE = { Weight: "g", Volume: "ml", Count: "each" };
+function lineCost(line, ingMap) {
+  const ing = ingMap[line.ing];
+  if (!ing) return { err: "Pick an ingredient" };
+  const b = ingBase(ing);
+  if (!b) return { err: "Add a price for " + ing.name };
+  const u = UNITS[line.unit];
+  if (!u) return { err: "Pick a unit" };
+  if (!(num(line.amount) > 0)) return { err: "Add an amount" };
+  const q = num(line.amount) * u[1];
+  if (u[0] === b.type) return { cost: q * b.per };
+  const gpc = num(ing.gpc) || guessGpc(ing.name);
+  if (u[0] === "Volume" && b.type === "Weight" && gpc > 0) return { cost: (q / CUP_ML) * gpc * b.per, note: num(ing.gpc) ? null : `uses ${gpc} g per cup` };
+  if (u[0] === "Weight" && b.type === "Volume" && gpc > 0) return { cost: (q / gpc) * CUP_ML * b.per, note: num(ing.gpc) ? null : `uses ${gpc} g per cup` };
+  if (u[0] === "Count" || b.type === "Count") return { err: `Bought by ${ing.unit}: use a ${b.type === "Count" ? "count (each)" : b.type.toLowerCase()} unit` };
+  return { err: "Add grams per cup to " + ing.name };
+}
+function menuCalc(it, ingMap, R, S) {
+  let batchIng = 0, errs = 0;
+  const lines = (it.lines || []).map((l) => { const r = lineCost(l, ingMap); if (r.err) errs++; else batchIng += r.cost; return r; });
+  const sell = num(it.batch) * (1 - num(it.waste));
+  const ok = sell > 0;
+  const ing = ok ? batchIng / sell : 0;
+  const pack = num(it.packaging);
+  const labor = ok ? (num(it.minutes) / 60) * R.labor / sell : 0;
+  const oh = ok ? (num(it.minutes) / 60) * R.overhead / sell : 0;
+  const price = num(it.price);
+  const card = price * num(S.cardFee);
+  const total = ing + pack + labor + oh + card;
+  const profit = price - total;
+  const margin = price > 0 ? profit / price : 0;
+  const denom = 1 - num(S.cardFee) - num(S.targetProfit);
+  const target = denom > 0 ? roundUp((ing + pack + labor + oh) / denom, num(S.roundTo)) : 0;
+  let status;
+  if (!(it.lines || []).length) status = "Add recipe";
+  else if (errs) status = "Fix recipe";
+  else if (!ok) status = "Add batch size";
+  else if (!(price > 0)) status = "Add price";
+  else if (profit < 0) status = "Losing money";
+  else if (price < target - 1e-9) status = "Too cheap";
+  else status = "OK";
+  return { lines, batchIng, errs, sell, ing, pack, labor, oh, card, total, profit, margin, target, status };
+}
+const tone = (s) => ({ "OK": "ok", "Paid": "ok", "Done": "ok", "Repeat": "accent", "Too cheap": "warn", "Balance due": "warn", "Ready": "info", "Confirmed": "info",
+  "Losing money": "bad", "Fix recipe": "bad", "Overdue": "bad", "Buy now": "bad", "Cancelled": "" }[s] || "");
+function orderCalc(o) {
+  const total = num(o.price) + num(o.deliveryFee) - num(o.discount);
+  const paid = num(o.deposit) + num(o.otherPaid);
+  const balance = total - paid;
+  let pay = null;
+  if (!["Inquiry", "Quote sent", "Cancelled"].includes(o.status) && total > 0) {
+    pay = balance <= 0.005 ? "Paid" : (o.dueDate && o.dueDate < today() ? "Overdue" : "Balance due");
+  }
+  return { total, paid, balance, pay };
+}
+function isLow(i) { return has(i.onHand) && has(i.lowAt) && num(i.onHand) <= num(i.lowAt); }
+function monthCalc(mk, months, receipts, S, R) {
+  const m = months[mk] || {};
+  const sales = has(m.sales) ? num(m.sales) : null;
+  const purchases = sum(receipts.filter((r) => monthKey(r.date) === mk), (r) => num(r.amount));
+  const bills = has(m.bills) ? num(m.bills) : R.bills;
+  const pay = has(m.pay) ? num(m.pay) : R.pay;
+  const loans = R.loans;
+  const sq = num(m.squareLoan), other = num(m.other);
+  const card = sales != null ? sales * num(S.cardFee) : 0;
+  const expenses = purchases + bills + pay + loans + sq + card + other;
+  return { m, sales, purchases, bills, pay, loans, sq, other, card, expenses, profit: sales != null ? sales - expenses : null };
+}
+function buildCustomers(customers, orders) {
+  const map = new Map();
+  for (const c of customers) { if (!c.name) continue; map.set(nkey(c.name), { ...c, orders: [], count: 0, spent: 0, last: null }); }
+  for (const o of orders) {
+    const k = nkey(o.customer); if (!k) continue;
+    if (!map.has(k)) map.set(k, { id: null, name: String(o.customer).trim(), dates: [], orders: [], count: 0, spent: 0, last: null });
+    const c = map.get(k); c.orders.push(o);
+    if (o.status !== "Cancelled") { c.count++; c.spent += orderCalc(o).total; if (!c.last || (o.orderDate || "") > c.last) c.last = o.orderDate || c.last; }
+  }
+  const t = today();
+  for (const c of map.values()) {
+    let best = null;
+    for (const d of c.dates || []) { const n = nextOccurrence(d.date); if (n && (!best || n < best.date)) best = { date: n, what: d.what || "Special date" }; }
+    c.next = best; c.days = best ? diffDays(best.date, t) : null;
+    c.orders.sort((a, b) => String(b.dueDate || b.orderDate || "").localeCompare(String(a.dueDate || a.orderDate || "")));
+  }
+  return [...map.values()];
+}
+
+/* ---------------- icons ---------------- */
+const ICONS = {
+  today: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  orders: "M9 3h6v3H9z M7 4.5H5.5A1.5 1.5 0 0 0 4 6v13.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H17 M8 11h8 M8 15h5",
+  customers: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6 M16 4.3a3.5 3.5 0 0 1 0 6.4 M21.5 20c0-2.7-1.5-4.8-4-5.6",
+  menu: "M5 12h14l-1.6 8.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z M4.5 12a7.5 5 0 0 1 15 0 M12 3.5v3.5 M9.5 16v2.5 M14.5 16v2.5",
+  supplies: "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z M3 7.5l9 4.5 9-4.5 M12 12v9",
+  money: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15 9.3c-.5-.9-1.6-1.4-3-1.4-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6 M12 6.3v1.6 M12 16v1.6",
+  setup: "M4 6h9 M17 6h3 M4 12h3 M11 12h9 M4 18h11 M19 18h1 M13 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0 M7 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0 M15 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0",
+  plus: "M12 5v14 M5 12h14",
+  close: "M6 6l12 12 M18 6 6 18",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  calc: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M8 6.5h8v3H8z M8.5 13h.01 M12 13h.01 M15.5 13h.01 M8.5 16.5h.01 M12 16.5h.01 M15.5 16.5h.01",
+  receipt: "M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z M9 8h6 M9 12h6 M9 16h3",
+  count: "M4 6h16 M4 12h16 M4 18h10 M18 16l2 2 3-4",
+  copy: "M9 9h10v12H9z M5 15H4V3h12v1",
+};
+function Icon({ name, size }) {
+  return html`<svg viewBox="0 0 24 24" width=${size || 20} height=${size || 20} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${ICONS[name]} /></svg>`;
+}
+
+/* ---------------- example data (only written when someone taps "Load examples") ---------------- */
+function exampleDocs() {
+  const t = today(), d = (n) => addDays(t, n), yr = Number(t.slice(0, 4));
+  const pastYear = (s, back) => `${Number(s.slice(0, 4)) - back}${s.slice(4)}`;
+  const ing = [
+    ["ex-flour", "All-purpose flour", "Sam's Club", 9.98, 25, "lb", { onHand: 1, lowAt: 1, buyQty: 2 }],
+    ["ex-sugar", "Granulated sugar", "Sam's Club", 19.98, 25, "lb", { onHand: 2, lowAt: 1, buyQty: 1 }],
+    ["ex-powdered", "Powdered sugar", "H-E-B", 5.98, 4, "lb", { onHand: 2, lowAt: 1, buyQty: 2 }],
+    ["ex-butter", "Unsalted butter", "Costco", 14.98, 4, "lb", { onHand: 3, lowAt: 2, buyQty: 4, alts: [{ store: "H-E-B", price: 4.98, amount: 1, unit: "lb" }] }],
+    ["ex-eggs", "Large eggs", "Costco", 9.49, 60, "each", { onHand: 1, lowAt: 1, buyQty: 2 }],
+    ["ex-milk", "Whole milk", "H-E-B", 3.98, 1, "gallon", {}],
+    ["ex-vanilla", "Vanilla extract", "Costco", 11.98, 16, "fl oz", {}],
+    ["ex-bp", "Baking powder", "Restaurant Depot", 3.98, 1, "lb", {}],
+    ["ex-salt", "Table salt", "H-E-B", 2.48, 26, "oz", {}],
+    ["ex-lemons", "Lemons", "H-E-B", 4.98, 10, "each", {}],
+    ["ex-liners", "Cupcake liners", "Restaurant Depot", 9.98, 500, "each", { onHand: 1, lowAt: 1, buyQty: 2 }],
+    ["ex-boxes", "Cupcake box (4-pack)", "Amazon", 24.99, 50, "each", { onHand: 1, lowAt: 1, buyQty: 1 }],
+  ];
+  const docs = ing.map(([id, name, store, price, amount, unit, extra]) => ["ingredients", id, { name, store, price, amount, unit, ...extra, counted: d(-3), example: true }]);
+  docs.push(["menu", "ex-lemon", { name: "Lemon Cupcake (example)", batch: 24, minutes: 75, waste: 0.05, packaging: 0.3, price: 6, example: true,
+    lines: [["ex-flour", 2.5, "cup", "cake"], ["ex-sugar", 1.75, "cup", "cake"], ["ex-butter", 1, "cup", "cake"], ["ex-eggs", 4, "each", "cake"],
+      ["ex-milk", 1, "cup", "cake"], ["ex-bp", 2.5, "tsp", "cake"], ["ex-salt", 0.5, "tsp", "cake"], ["ex-lemons", 3, "each", "zest and juice"],
+      ["ex-vanilla", 2, "tsp", "cake"], ["ex-butter", 1.5, "cup", "frosting"], ["ex-powdered", 5, "cup", "frosting"], ["gummy", 24, "each", "1 per cupcake"]]
+      .map(([ing, amount, unit, note]) => ({ ing, amount, unit, note })) }]);
+  const O = (id, o) => docs.push(["orders", id, { ...o, example: true }]);
+  O("ex-o1", { orderDate: d(-30), customer: "Example Office Client", type: "Corporate / catering", what: "Monthly birthday cupcakes, 2 dozen", dueDate: d(-20), pickup: "Delivery", price: 144, deliveryFee: 28, deposit: 172, status: "Done", source: "Google", estCost: 98 });
+  O("ex-o2", { orderDate: d(-10), customer: "Example Holiday Client", type: "Holiday", what: "Holiday cookie boxes x 6", dueDate: d(-3), pickup: "Pickup", price: 120, deposit: 0, status: "Ready", source: "Instagram", estCost: 70 });
+  O("ex-o3", { orderDate: d(-6), customer: "Example Office Client", type: "Corporate / catering", what: "4 dozen assorted cupcakes", items: [{ desc: "Assorted cupcakes (dozen)", qty: 4, price: 72 }], dueDate: d(5), pickup: "Delivery", price: 288, deliveryFee: 28, deposit: 150, status: "Confirmed", source: "Repeat customer", estCost: 190 });
+  O("ex-o4", { orderDate: d(-4), customer: "Example Birthday Client", type: "Birthday", what: "8-inch custom birthday cake", dueDate: d(2), pickup: "Pickup", price: 85, deposit: 40, status: "Confirmed", source: "Instagram", estCost: 55 });
+  O("ex-o5", { orderDate: d(-2), customer: "Example Wedding Client", type: "Wedding", what: "Dessert table, 100 guests", items: [{ desc: "Assorted cupcakes", qty: 100, price: 4.5 }, { desc: "Mini cheesecakes", qty: 40, price: 6.5 }, { desc: "Sugar cookies", qty: 80, price: 3 }], dueDate: d(23), pickup: "Delivery", price: 950, deliveryFee: 40, discount: 50, deposit: 475, status: "Confirmed", source: "Word of mouth", estCost: 640 });
+  const C = (id, c) => docs.push(["customers", id, { ...c, example: true }]);
+  C(slug("Example Office Client"), { name: "Example Office Client", company: "Example Co.", phone: "(512) 555-0100", email: "office@example.com", dates: [{ what: "Company anniversary", date: pastYear(d(16), 7) }], notes: "Orders cupcakes for staff birthdays every month" });
+  C(slug("Example Birthday Client"), { name: "Example Birthday Client", phone: "(512) 555-0101", dates: [{ what: "Daughter's birthday", date: pastYear(d(12), 8) }], notes: "Likes lemon" });
+  C(slug("Example Wedding Client"), { name: "Example Wedding Client", phone: "(512) 555-0102", dates: [{ what: "Wedding anniversary", date: d(23) }] });
+  C(slug("Example Holiday Client"), { name: "Example Holiday Client", phone: "(512) 555-0103", dates: [] });
+  const mk = monthKey(t), first = mk + "-01";
+  const rd = (n) => { const x = addDays(first, n); return x > t ? t : x; };
+  [["ex-r1", rd(1), "Sam's Club", "Ingredients", 186.4, "Flour, sugar, cream cheese"], ["ex-r2", rd(3), "H-E-B", "Ingredients", 42.15, "Milk, lemons"],
+   ["ex-r3", rd(6), "Restaurant Depot", "Packaging", 64.8, "Liners, cake boards"], ["ex-r4", rd(9), "Costco", "Ingredients", 97.23, "Butter, eggs, vanilla"],
+   ["ex-r5", rd(12), "Amazon", "Packaging", 24.99, "Cupcake boxes"]]
+    .forEach(([id, date, store, category, amount, note]) => docs.push(["receipts", id, { date, store, category, amount, note, example: true }]));
+  [[shiftMonth(mk, -3), 7400], [shiftMonth(mk, -2), 8350], [shiftMonth(mk, -1), 7900]].forEach(([k, s]) => docs.push(["months", k, { sales: s, squareLoan: Math.round(s * 0.2), example: true }]));
+  return docs;
+}
+
+/* ---------------- data store ---------------- */
+const COLLS = ["orders", "customers", "ingredients", "menu", "receipts", "months"];
+function useStore(toast) {
+  const [st, setSt] = useState({ mode: "loading", settings: null, orders: [], customers: [], ingredients: [], menu: [], receipts: [], months: {}, loaded: {}, slow: false, error: null, readOnly: false });
+  const dbRef = useRef(null);
+  const queue = useRef({});
+  useEffect(() => {
+    let unsubs = [], alive = true;
+    const timer = setTimeout(() => alive && setSt((s) => (Object.keys(s.loaded).length < 7 ? { ...s, slow: true } : s)), 10000);
+    (async () => {
+      let db = null;
+      try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+      if (!alive) return;
+      if (!db) {
+        clearTimeout(timer);
+        setSt((s) => {
+          let n = { ...s, orders: [], customers: [], ingredients: [], menu: [], receipts: [], months: {} };
+          for (const [c, id, d] of exampleDocs()) n = applyLocal(n, c, id, d);
+          n = applyLocal(n, "ingredients", "gummy", { name: "Lemon gummy topper", store: "", price: 0.5, amount: 1, unit: "each" });
+          return { ...n, mode: "local", settings: DEFAULT_SETTINGS };
+        });
+        return;
+      }
+      dbRef.current = db;
+      setSt((s) => ({ ...s, mode: "db" }));
+      (async () => { try { const u = await window.claude.use("user"); if (u && (await u.can("data.write")) === false) setSt((s) => ({ ...s, readOnly: true })); } catch (e) {} })();
+      const onErr = (e) => setSt((s) => ({ ...s, error: (e && e.code) || "unavailable", slow: false }));
+      const mark = (s, key, meta) => (meta.fromCache ? s.loaded : { ...s.loaded, [key]: true });
+      for (const c of COLLS) {
+        unsubs.push(db.collection(c).onSnapshot((snap) => {
+          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setSt((s) => { const loaded = mark(s, c, snap.metadata); return { ...s, [c]: c === "months" ? Object.fromEntries(docs.map((d) => [d.id, d])) : docs, loaded, slow: Object.keys(loaded).length >= 7 ? false : s.slow }; });
+        }, onErr));
+      }
+      unsubs.push(db.doc("settings/main").onSnapshot((snap) => {
+        setSt((s) => { const loaded = mark(s, "settings", snap.metadata); return { ...s, settings: snap.exists ? { ...DEFAULT_SETTINGS, ...snap.data() } : (s.settings || DEFAULT_SETTINGS), loaded, slow: Object.keys(loaded).length >= 7 ? false : s.slow }; });
+      }, onErr));
+    })();
+    return () => { alive = false; clearTimeout(timer); unsubs.forEach((u) => { try { u(); } catch (e) {} }); };
+  }, []);
+
+  const applyLocal = (s, coll, id, data) => {
+    if (coll === "settings") return { ...s, settings: data };
+    if (coll === "months") { const m = { ...s.months }; if (data) m[id] = { id, ...data }; else delete m[id]; return { ...s, months: m }; }
+    const arr = s[coll].filter((x) => x.id !== id); if (data) arr.push({ id, ...data }); return { ...s, [coll]: arr };
+  };
+  const errText = (e) => (e && e.code === "quota_exceeded" ? "Storage is full. Delete old items to save new ones." : e && e.code === "invalid_argument" ? "You can view this page but not change it." : "Couldn't save. Check your connection and try again.");
+  const run = (coll, id, data) => {
+    const db = dbRef.current;
+    if (!db) { setSt((s) => applyLocal(s, coll, id, data)); return Promise.resolve(); }
+    const ref = coll === "settings" ? db.doc("settings/main") : db.collection(coll).doc(id);
+    const path = coll + "/" + id;
+    const p = (queue.current[path] || Promise.resolve()).catch(() => {}).then(() => (data ? ref.set(data) : ref.delete()));
+    queue.current[path] = p;
+    return p.catch((e) => { toast(errText(e)); throw e; });
+  };
+  const write = useCallback((coll, id, data) => run(coll, id, clean(data)), []);
+  const remove = useCallback((coll, id) => run(coll, id, null), []);
+  return { st, write, remove };
+}
+function clean(o) { const out = {}; for (const k in o) { if (k === "id" || o[k] === undefined) continue; out[k] = o[k]; } return out; }
+
+/* ---------------- small UI parts ---------------- */
+function Field({ label, hint, children, full }) {
+  return html`<div className=${"field" + (full ? " full" : "")}><label>${label}</label>${children}${hint ? html`<div className="hint">${hint}</div>` : null}</div>`;
+}
+function Money({ value, onChange, id, placeholder }) {
+  return html`<div className="affix"><span>$</span><input id=${id} inputMode="decimal" value=${value ?? ""} placeholder=${placeholder || "0.00"} onChange=${(e) => onChange(e.target.value)} /></div>`;
+}
+function Num({ value, onChange, id, after, placeholder }) {
+  return html`<div className="affix"><input id=${id} inputMode="decimal" value=${value ?? ""} placeholder=${placeholder || "0"} onChange=${(e) => onChange(e.target.value)} style=${{ paddingLeft: "12px" }} />${after ? html`<span className="after">${after}</span>` : null}</div>`;
+}
+function Pct({ value, onChange, id }) {
+  const show = (v) => (has(v) ? String(Math.round(num(v) * 1000) / 10) : "");
+  const [txt, setTxt] = useState(show(value));
+  useEffect(() => { if (Math.abs(num(txt) / 100 - num(value)) > 1e-9 || (txt === "") !== !has(value)) setTxt(show(value)); }, [value]);
+  return html`<${Num} id=${id} after="%" value=${txt} onChange=${(v) => { setTxt(v); onChange(v === "" ? "" : num(v) / 100); }} />`;
+}
+function Chips({ options, value, onChange, allowNone }) {
+  return html`<div className="chips">${options.map((o) => html`<button type="button" key=${o} className=${value === o ? "on" : ""} aria-pressed=${value === o} onClick=${() => onChange(allowNone && value === o ? "" : o)}>${o}</button>`)}</div>`;
+}
+function Chip({ s, children }) { return html`<span className=${"chip " + tone(s)}>${children || s}</span>`; }
+function Sheet({ title, onClose, children, foot, wide }) {
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  return html`<div className="overlay">
+    <div className=${"sheet" + (wide ? " wide" : "")} role="dialog" aria-modal="true" aria-label=${title}>
+      <div className="sheet-head"><h2>${title}</h2><button className="icon-btn" aria-label="Close" onClick=${onClose}><${Icon} name="close" /></button></div>
+      <div className="sheet-body">${children}</div>
+      ${foot ? html`<div className="sheet-foot">${foot}</div>` : null}
+    </div></div>`;
+}
+function ConfirmDelete({ what, onYes, onNo }) {
+  return html`<div className="confirm">Delete ${what}? This can't be undone.<button className="btn small danger" onClick=${onYes}>Delete</button><button className="btn small" onClick=${onNo}>Keep</button></div>`;
+}
+function DateBox({ date }) {
+  if (!date) return html`<div className="datebox none"><b>–</b><span>no date</span></div>`;
+  const late = date < today();
+  const d = parseD(date);
+  return html`<div className=${"datebox" + (late ? " late" : "")}><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-US", { month: "short" })}</span></div>`;
+}
+function Empty({ title, text, children }) {
+  return html`<div className="empty"><h3>${title}</h3><div>${text}</div>${children ? html`<div className="row">${children}</div>` : null}</div>`;
+}
+
+/* ---------------- order card + editor ---------------- */
+function orderItems(o) {
+  if (Array.isArray(o.items) && o.items.length) return o.items.map((it) => ({ desc: it.desc || "", qty: has(it.qty) ? it.qty : 1, price: has(it.price) ? it.price : "" }));
+  return [{ desc: o.what || "", qty: 1, price: has(o.price) ? o.price : "" }];
+}
+const itemQty = (it) => (has(it.qty) ? num(it.qty) : 1);
+const itemsTotal = (items) => sum(items, (it) => itemQty(it) * num(it.price));
+const fmtQty = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+const longDate = (s) => (s ? parseD(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+
+function OrderRow({ o, onOpen, onPaid, onDone, onInvoice }) {
+  const c = orderCalc(o);
+  return html`<div className="item" style=${{ cursor: "pointer" }} onClick=${onOpen} role="button" tabIndex="0" onKeyDown=${(e) => { if (e.key === "Enter") onOpen(); }}>
+    <${DateBox} date=${o.dueDate} />
+    <div className="main">
+      <div className="title">${o.customer || "No name"}</div>
+      <div className="sub">${o.what || o.type || ""}${o.pickup ? " · " + o.pickup : ""}</div>
+      <div className="row" style=${{ marginTop: "6px", gap: "6px" }}>
+        <${Chip} s=${o.status}>${o.status || "No status"}<//>
+        ${c.pay ? html`<${Chip} s=${c.pay} />` : null}
+        ${o.invoiceNo ? html`<${Chip} s="">Invoice ${o.invoiceNo}${o.invoiceSent ? " · sent " + fmtDate(o.invoiceSent) : ""}<//>` : null}
+        ${onInvoice && !["Inquiry", "Cancelled"].includes(o.status) && c.total > 0 ? html`<button className="btn small" onClick=${(e) => { e.stopPropagation(); onInvoice(); }}>Invoice</button>` : null}
+        ${onPaid && (c.pay === "Balance due" || c.pay === "Overdue") ? html`<button className="btn small" onClick=${(e) => { e.stopPropagation(); onPaid(); }}>Paid in full</button>` : null}
+        ${onDone && !["Done", "Cancelled", "Inquiry", "Quote sent"].includes(o.status) ? html`<button className="btn small" onClick=${(e) => { e.stopPropagation(); onDone(); }}>Mark done</button>` : null}
+      </div>
+    </div>
+    <div className="end"><div className="money" style=${{ fontWeight: 700 }}>${fm(c.total)}</div>
+      ${c.balance > 0.005 && c.pay ? html`<div className="small money" style=${{ color: "var(--bad)" }}>${fm(c.balance)} due</div>` : null}</div>
+  </div>`;
+}
+function OrderEditor({ order, ctx, close }) {
+  const { D, store, toast } = ctx;
+  const isNew = !order.id;
+  const [o, setO] = useState(() => ({ orderDate: today(), status: "Confirmed", pickup: "Pickup", type: "", source: "", ...order }));
+  const [items, setItems] = useState(() => orderItems(order));
+  const [phone, setPhone] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const set = (k) => (v) => setO((x) => ({ ...x, [k]: v }));
+  const setItem = (i, k, v) => setItems((x) => x.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
+  const addItem = () => setItems((x) => [...x, { desc: "", qty: 1, price: "" }]);
+  const delItem = (i) => setItems((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [{ desc: "", qty: 1, price: "" }]));
+  const subtotal = itemsTotal(items);
+  const c = orderCalc({ ...o, price: subtotal });
+  const existing = D.customers.find((x) => nkey(x.name) === nkey(o.customer));
+  const save = async (andInvoice) => {
+    if (!String(o.customer || "").trim()) { toast("Add the customer's name first."); return; }
+    const id = o.id || newId();
+    const its = items.filter((it) => String(it.desc).trim() || num(it.price)).map((it) => ({ desc: String(it.desc).trim(), qty: itemQty(it), price: num(it.price) }));
+    const data = { ...o, customer: String(o.customer).trim(), items: its, price: itemsTotal(its),
+      what: its.map((it) => (it.qty !== 1 ? fmtQty(it.qty) + " × " : "") + it.desc).filter((t) => t.trim()).join(", ") };
+    for (const k of ["deliveryFee", "discount", "deposit", "otherPaid", "estCost"]) data[k] = has(o[k]) ? num(o[k]) : null;
+    if (data.pickup !== "Delivery") data.deliveryFee = null;
+    try {
+      await store.write("orders", id, data);
+      const hadDoc = D.customerDocs.find((x) => nkey(x.name) === nkey(data.customer));
+      if (!hadDoc) await store.write("customers", slug(data.customer), { name: data.customer, phone: phone || "", dates: [] });
+      else if (phone && !hadDoc.phone) await store.write("customers", hadDoc.id, { ...hadDoc, phone });
+      toast(isNew ? "Order added" : "Order saved");
+      if (andInvoice) ctx.replaceTop({ type: "invoice", orderId: id }); else close();
+    } catch (e) {}
+  };
+  const del = async () => { try { await store.remove("orders", o.id); toast("Order deleted"); close(); } catch (e) {} };
+  return html`<${Sheet} title=${isNew ? "New order" : "Edit order"} onClose=${close} foot=${html`
+      ${!isNew ? (confirm ? html`<div className="left"><${ConfirmDelete} what="this order" onYes=${del} onNo=${() => setConfirm(false)} /></div>` : html`<button className="btn danger left" onClick=${() => setConfirm(true)}>Delete</button>`) : null}
+      <button className="btn" onClick=${close}>Cancel</button>
+      <button className="btn" onClick=${() => save(true)} disabled=${ctx.readOnly || !(c.total > 0)}>Save and invoice</button>
+      <button className="btn primary" onClick=${() => save(false)} disabled=${ctx.readOnly}>Save order</button>`}>
+    <div className="fields">
+      <${Field} label="Customer" hint=${o.customer && !existing ? "New customer. They'll be added to Customers when you save." : null}>
+        <input id="o-cust" className="input" list="cust-list" value=${o.customer || ""} placeholder="Name" onChange=${(e) => set("customer")(e.target.value)} />
+        <datalist id="cust-list">${D.customers.map((x) => html`<option key=${x.name} value=${x.name} />`)}</datalist>
+      <//>
+      ${o.customer && !existing ? html`<${Field} label="Phone (optional)"><input id="o-phone" className="input" value=${phone} onChange=${(e) => setPhone(e.target.value)} /><//>` : html`<div />`}
+    </div>
+    <div>
+      <div className="section-title">What they ordered</div>
+      <div className="hint" style=${{ marginBottom: "8px" }}>One line per item. These lines show on the invoice.</div>
+      <div className="items">
+        <div className="itemrow head"><span className="label desc">Item</span><span className="label">Qty</span><span className="label">Price each</span><span className="label amt">Amount</span><span></span></div>
+        ${items.map((it, i) => html`<div key=${i} className="itemrow">
+          <input id=${"o-idesc" + i} className="input desc" placeholder="For example: Lemon cupcakes (dozen)" value=${it.desc} onChange=${(e) => setItem(i, "desc", e.target.value)} />
+          <input id=${"o-iqty" + i} className="input" inputMode="decimal" aria-label="Quantity" value=${it.qty} onChange=${(e) => setItem(i, "qty", e.target.value)} />
+          <${Money} id=${"o-iprice" + i} value=${it.price} onChange=${(v) => setItem(i, "price", v)} />
+          <span className="amt">${fm(itemQty(it) * num(it.price))}</span>
+          <button className="x" aria-label="Remove item" onClick=${() => delItem(i)}><${Icon} name="close" size=${16} /></button></div>`)}
+      </div>
+      <div className="spread" style=${{ marginTop: "10px" }}><button className="btn small" onClick=${addItem}><${Icon} name="plus" size=${16} /> Add an item</button><span className="money"><span className="muted">Subtotal </span><b>${fm(subtotal)}</b></span></div>
+    </div>
+    <div className="fields">
+      <${Field} label="Due date (pickup or delivery)"><input id="o-due" type="date" className="input" value=${o.dueDate || ""} onChange=${(e) => set("dueDate")(e.target.value)} /><//>
+      <${Field} label="Pickup or delivery"><${Chips} options=${["Pickup", "Delivery"]} value=${o.pickup} onChange=${set("pickup")} /><//>
+      <${Field} label="Order type" full=${true}><${Chips} options=${ORDER_TYPES} value=${o.type} onChange=${set("type")} allowNone=${true} /><//>
+      ${o.pickup === "Delivery" ? html`<${Field} label="Delivery fee"><${Money} id="o-del" value=${o.deliveryFee} onChange=${set("deliveryFee")} /><//>` : null}
+      <${Field} label="Discount"><${Money} id="o-disc" value=${o.discount} onChange=${set("discount")} /><//>
+      <${Field} label="Deposit paid"><${Money} id="o-dep" value=${o.deposit} onChange=${set("deposit")} /><//>
+      <${Field} label="Other payments"><${Money} id="o-other" value=${o.otherPaid} onChange=${set("otherPaid")} /><//>
+      <${Field} label="Status" full=${true}><${Chips} options=${STATUSES} value=${o.status} onChange=${set("status")} /><//>
+      <${Field} label="How did they find you?" full=${true}><${Chips} options=${SOURCES} value=${o.source} onChange=${set("source")} allowNone=${true} /><//>
+      <${Field} label="Estimated cost (optional)" hint="From the price calculator. Used to show profit."><${Money} id="o-cost" value=${o.estCost} onChange=${set("estCost")} /><//>
+      <${Field} label="Order date"><input id="o-date" type="date" className="input" value=${o.orderDate || ""} onChange=${(e) => set("orderDate")(e.target.value)} /><//>
+      <${Field} label="Notes (only you see these)" full=${true}><textarea id="o-notes" className="input" value=${o.notes || ""} onChange=${(e) => set("notes")(e.target.value)} /><//>
+    </div>
+    <div className="card"><div className="kv">
+      <span>Total</span><span className="v">${fm(c.total)}</span>
+      <span>Paid so far</span><span className="v">${fm(c.paid)}</span>
+      <span className="total">Balance</span><span className="v total" style=${{ color: c.balance > 0.005 ? "var(--bad)" : "var(--ok)" }}>${fm(c.balance)}</span>
+      ${has(o.estCost) && num(o.estCost) > 0 ? html`<span>Profit (price − discount − cost)</span><span className="v">${fm(subtotal - num(o.discount) - num(o.estCost))}</span>` : null}
+    </div>${c.pay ? html`<div style=${{ marginTop: "8px" }}><${Chip} s=${c.pay} /></div>` : null}</div>
+  <//>`;
+}
+
+/* ---------------- invoices ---------------- */
+function nextInvoiceNo(orders, year) {
+  let max = 0;
+  for (const o of orders) { const m = /^(\d{4})-(\d+)$/.exec(o.invoiceNo || ""); if (m && m[1] === year) max = Math.max(max, Number(m[2])); }
+  return `${year}-${String(max + 1).padStart(3, "0")}`;
+}
+function invoiceData(o, D, S) {
+  const cust = D.customerDocs.find((x) => nkey(x.name) === nkey(o.customer)) || {};
+  const items = orderItems(o).map((it) => ({ desc: String(it.desc || ""), qty: itemQty(it), price: num(it.price) })).filter((it) => it.desc || it.price);
+  const c = orderCalc(o);
+  const rawDate = o.invoiceDate || today();
+  return {
+    no: o.invoiceNo || nextInvoiceNo(D.orders, today().slice(0, 4)), isNew: !o.invoiceNo, rawDate, date: longDate(rawDate),
+    due: o.dueDate ? longDate(o.dueDate) + (o.pickup ? " (" + o.pickup.toLowerCase() + ")" : "") : "On receipt",
+    biz: { name: S.bizName || "Suga's Cakery", address: S.bizAddress || "", phone: S.bizPhone || "", email: S.bizEmail || "" },
+    bill: { name: o.customer || "", company: cust.company || "", phone: cust.phone || "", email: cust.email || "" },
+    items, sub: num(o.price), delivery: num(o.deliveryFee), discount: num(o.discount), total: c.total, paid: c.paid, balance: c.balance,
+    payInfo: S.payInfo || "", note: S.invoiceNote || "",
+  };
+}
+function invoiceText(v) {
+  const L = [`Invoice ${v.no} from ${v.biz.name}`, `Date: ${v.date}`, `Due: ${v.due}`, "", `Bill to: ${v.bill.name}${v.bill.company ? " (" + v.bill.company + ")" : ""}`, ""];
+  v.items.forEach((it) => L.push(`${fmtQty(it.qty)} x ${it.desc || "Item"}: ${fm(it.qty * it.price)}`));
+  if (v.delivery) L.push(`Delivery: ${fm(v.delivery)}`);
+  if (v.discount) L.push(`Discount: -${fm(v.discount)}`);
+  L.push(`Total: ${fm(v.total)}`);
+  if (v.paid) L.push(`Paid: ${fm(v.paid)}`);
+  L.push(v.balance > 0.005 ? `Balance due: ${fm(v.balance)}` : "Paid in full. Thank you!");
+  if (v.payInfo) L.push("", "How to pay: " + v.payInfo);
+  if (v.note) L.push("", v.note);
+  L.push("", [v.biz.name, v.biz.address, v.biz.phone, v.biz.email].filter(Boolean).join(" · "));
+  return L.join("\n");
+}
+let jspdfPromise = null;
+function loadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  if (!jspdfPromise) jspdfPromise = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => (window.jspdf ? res(window.jspdf) : rej(new Error("PDF tool did not load")));
+    s.onerror = () => { jspdfPromise = null; rej(new Error("PDF tool did not load")); };
+    document.head.appendChild(s);
+  });
+  return jspdfPromise;
+}
+async function makeInvoicePdf(v) {
+  const { jsPDF } = await loadJsPdf();
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const L = 54, Rt = 558;
+  const pink = [179, 36, 95], ink = [42, 24, 34], muted = [110, 90, 102], line = [233, 221, 228], green = [35, 119, 74];
+  let y = 72;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor(...pink); doc.text(v.biz.name, L, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...muted);
+  let ly = y + 18;
+  for (const t of [v.biz.address, [v.biz.phone, v.biz.email].filter(Boolean).join("   ")].filter(Boolean)) { doc.text(doc.splitTextToSize(t, 260), L, ly); ly += 13; }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(...ink); doc.text("INVOICE", Rt, y, { align: "right" });
+  doc.setFontSize(10);
+  [["Invoice no.", v.no], ["Date", v.date], ["Due", v.due]].forEach(([k, val], i) => {
+    const yy = y + 20 + i * 14;
+    doc.setFont("helvetica", "normal"); doc.setTextColor(...muted); doc.text(k, Rt - 210, yy);
+    doc.setTextColor(...ink); doc.text(val, Rt, yy, { align: "right" });
+  });
+  y = Math.max(ly, y + 20 + 3 * 14) + 14;
+  doc.setDrawColor(...line); doc.setLineWidth(1); doc.line(L, y, Rt, y); y += 26;
+  doc.setFontSize(9); doc.setTextColor(...muted); doc.text("BILL TO", L, y); y += 16;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...ink); doc.text(v.bill.name, L, y); y += 15;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...muted);
+  for (const t of [v.bill.company, v.bill.phone, v.bill.email].filter(Boolean)) { doc.text(t, L, y); y += 13; }
+  if (v.balance <= 0.005 && v.total > 0) {
+    doc.setDrawColor(...green); doc.setTextColor(...green); doc.setLineWidth(2.5); doc.roundedRect(Rt - 120, y - 52, 120, 38, 6, 6, "S");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("PAID", Rt - 60, y - 26, { align: "center" }); doc.setLineWidth(1);
+  }
+  y += 18;
+  const cQty = 372, cPrice = 462;
+  doc.setFillColor(248, 226, 235); doc.rect(L, y - 14, Rt - L, 24, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...ink);
+  doc.text("DESCRIPTION", L + 8, y + 2); doc.text("QTY", cQty, y + 2, { align: "right" }); doc.text("PRICE", cPrice, y + 2, { align: "right" }); doc.text("AMOUNT", Rt - 8, y + 2, { align: "right" });
+  y += 28; doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+  for (const it of v.items) {
+    if (y > 690) { doc.addPage(); y = 72; }
+    const lines = doc.splitTextToSize(it.desc || "Item", cQty - L - 56);
+    doc.setTextColor(...ink); doc.text(lines, L + 8, y);
+    doc.text(fmtQty(it.qty), cQty, y, { align: "right" }); doc.text(fm(it.price), cPrice, y, { align: "right" }); doc.text(fm(it.qty * it.price), Rt - 8, y, { align: "right" });
+    y += (lines.length - 1) * 13 + 12; doc.setDrawColor(...line); doc.line(L, y, Rt, y); y += 18;
+  }
+  if (y > 640) { doc.addPage(); y = 72; }
+  y += 4;
+  const tl = 372;
+  const row = (k, val, bold) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setTextColor(...(bold ? ink : muted)); doc.text(k, tl, y); doc.setTextColor(...ink); doc.text(val, Rt - 8, y, { align: "right" }); y += 17; };
+  row("Subtotal", fm(v.sub));
+  if (v.delivery) row("Delivery", fm(v.delivery));
+  if (v.discount) row("Discount", "-" + fm(v.discount));
+  row("Total", fm(v.total), true);
+  if (v.paid) row("Paid", "-" + fm(v.paid));
+  const owing = v.balance > 0.005;
+  doc.setFillColor(...(owing ? [248, 226, 235] : [221, 242, 230])); doc.rect(tl - 10, y - 13, Rt - tl + 10, 26, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...(owing ? pink : green));
+  doc.text(owing ? "Balance due" : "Paid in full", tl, y + 4); doc.text(fm(Math.max(0, v.balance)), Rt - 8, y + 4, { align: "right" });
+  y += 46; doc.setFontSize(10);
+  if (v.payInfo) {
+    doc.setFont("helvetica", "bold"); doc.setTextColor(...ink); doc.text("How to pay", L, y); y += 15;
+    doc.setFont("helvetica", "normal"); doc.setTextColor(...muted); const ls = doc.splitTextToSize(v.payInfo, Rt - L); doc.text(ls, L, y); y += ls.length * 13 + 14;
+  }
+  if (v.note) { doc.setFont("helvetica", "italic"); doc.setTextColor(...pink); doc.text(doc.splitTextToSize(v.note, Rt - L), L, y); }
+  return doc.output("arraybuffer");
+}
+const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 100) || "Invoice";
+
+function InvoiceSheet({ orderId, ctx, close }) {
+  const { D, S, store, toast, go } = ctx;
+  const o = D.orders.find((x) => x.id === orderId);
+  const [dl, setDl] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => { let d = null; try { d = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { d = null; } if (alive) setDl(d); })();
+    return () => { alive = false; };
+  }, []);
+  if (!o) return html`<${Sheet} title="Invoice" onClose=${close}><div className="muted">Opening the order…</div><//>`;
+  const v = invoiceData(o, D, S);
+  const ensure = (extra) => {
+    if (ctx.readOnly || (o.invoiceNo && !extra)) return Promise.resolve();
+    return store.write("orders", o.id, { ...o, invoiceNo: o.invoiceNo || v.no, invoiceDate: o.invoiceDate || v.rawDate, ...(extra || {}) });
+  };
+  const download = async () => {
+    setBusy(true);
+    try {
+      const bytes = await makeInvoicePdf(v);
+      await dl.save({ filename: safeName(`Invoice ${v.no} ${o.customer}`) + ".pdf", data: bytes });
+      await ensure().catch(() => {});
+      toast("Invoice PDF saved");
+    } catch (e) {
+      if (!e || e.code !== "declined") toast(e && e.code === "rate_limited" ? "A save is already open. Finish that one first." : "Couldn't make the PDF. Use Copy as text instead.");
+    }
+    setBusy(false);
+  };
+  const copy = () => {
+    const t = invoiceText(v);
+    try { navigator.clipboard.writeText(t).then(() => toast("Invoice copied. Paste it into an email or a text."), () => setText(t)); } catch (e) { setText(t); }
+    ensure().catch(() => {});
+  };
+  const markSent = () => ensure({ invoiceSent: today() }).then(() => toast("Marked as sent")).catch(() => {});
+  const copyVal = (t) => { try { navigator.clipboard.writeText(t).then(() => toast("Copied"), () => toast(t)); } catch (e) { toast(t); } };
+  const owing = v.balance > 0.005;
+  return html`<${Sheet} wide=${true} title=${"Invoice " + v.no} onClose=${close} foot=${html`
+      <span className="left small muted">${o.invoiceSent ? "Sent " + fmtDate(o.invoiceSent) : v.isNew ? "New invoice. The number is saved when you download, copy, or mark it sent." : "Not marked as sent yet"}</span>
+      <button className="btn" onClick=${copy}><${Icon} name="copy" size=${16} /> Copy as text</button>
+      <button className="btn" onClick=${markSent} disabled=${ctx.readOnly}>Mark as sent</button>
+      ${dl ? html`<button className="btn primary" onClick=${download} disabled=${busy}>${busy ? "Making PDF…" : "Download PDF"}</button>` : null}`}>
+    ${!S.payInfo ? html`<div className="banner warn row" style=${{ margin: 0 }}>Add how customers can pay you, so it shows on every invoice.<button className="btn small" onClick=${() => { close(); go("setup"); }}>Open Setup</button></div>` : null}
+    ${dl === null ? html`<div className="hint">PDF download isn't available in this view. Use Copy as text, then paste it into an email or a message.</div>` : null}
+    ${v.bill.email || v.bill.phone ? html`<div className="row small">
+        <span className="muted">Send to:</span>
+        ${v.bill.email ? html`<button className="chip" onClick=${() => copyVal(v.bill.email)} title="Copy email">${v.bill.email}</button>` : null}
+        ${v.bill.phone ? html`<button className="chip" onClick=${() => copyVal(v.bill.phone)} title="Copy phone">${v.bill.phone}</button>` : null}
+        <span className="muted">(tap to copy)</span></div>` : html`<div className="hint">No email or phone saved for ${o.customer}. Add them in Customers.</div>`}
+    ${text ? html`<div className="field"><label htmlFor="inv-text">Select all and copy this text</label><textarea id="inv-text" className="input" style=${{ minHeight: "180px" }} readOnly value=${text} onFocus=${(e) => e.target.select()} /></div>` : null}
+    <div className="paper">
+      ${!owing && v.total > 0 ? html`<div className="stamp" aria-label="Paid">Paid</div>` : null}
+      <div className="inv-head">
+        <div><div className="inv-biz">${v.biz.name}</div><div className="inv-small">${v.biz.address}${v.biz.address && (v.biz.phone || v.biz.email) ? html`<br />` : null}${[v.biz.phone, v.biz.email].filter(Boolean).join(" · ")}</div></div>
+        <div className="inv-meta"><div className="inv-title">Invoice</div>
+          <div>No. <b>${v.no}</b></div><div>Date <b>${v.date}</b></div><div>Due <b>${v.due}</b></div></div>
+      </div>
+      <div className="inv-rule"></div>
+      <div className="inv-small" style=${{ textTransform: "uppercase", letterSpacing: ".08em", fontSize: "11px" }}>Bill to</div>
+      <div style=${{ fontWeight: 700, fontSize: "16px", marginTop: "2px" }}>${v.bill.name}</div>
+      <div className="inv-small">${[v.bill.company, v.bill.phone, v.bill.email].filter(Boolean).join(" · ")}</div>
+      <div className="table-wrap" style=${{ marginTop: "18px" }}><table className="t inv-t"><thead><tr><th>Description</th><th className="r">Qty</th><th className="r">Price</th><th className="r">Amount</th></tr></thead>
+        <tbody>${v.items.map((it, i) => html`<tr key=${i}><td>${it.desc || "Item"}</td><td className="r">${fmtQty(it.qty)}</td><td className="r">${fm(it.price)}</td><td className="r">${fm(it.qty * it.price)}</td></tr>`)}</tbody></table></div>
+      <div className="inv-totals">
+        <span>Subtotal</span><span className="r">${fm(v.sub)}</span>
+        ${v.delivery ? html`<span>Delivery</span><span className="r">${fm(v.delivery)}</span>` : null}
+        ${v.discount ? html`<span>Discount</span><span className="r">-${fm(v.discount)}</span>` : null}
+        <b>Total</b><b className="r">${fm(v.total)}</b>
+        ${v.paid ? html`<span>Paid</span><span className="r">-${fm(v.paid)}</span>` : null}
+        <span className=${"inv-due" + (owing ? "" : " ok")}>${owing ? "Balance due" : "Paid in full"}</span><span className=${"inv-due r" + (owing ? "" : " ok")}>${fm(Math.max(0, v.balance))}</span>
+      </div>
+      ${v.payInfo ? html`<div style=${{ marginTop: "18px" }}><b>How to pay</b><div className="inv-small" style=${{ whiteSpace: "pre-wrap" }}>${v.payInfo}</div></div>` : null}
+      ${v.note ? html`<div className="inv-note">${v.note}</div>` : null}
+    </div>
+  <//>`;
+}
+
+/* ---------------- price calculator ---------------- */
+function PriceIt({ ctx, close, openOrder }) {
+  const { D, S, R } = ctx;
+  const [p, setP] = useState({ name: "", recipe: "", batches: "1", extras: "", packaging: "", hours: "", servings: "", rush: false, delivery: false, miles: "" });
+  const set = (k) => (v) => setP((x) => ({ ...x, [k]: v }));
+  const item = D.menu.find((m) => m.id === p.recipe);
+  const recipeIng = item ? menuCalc(item, D.ingMap, R, S).batchIng * num(p.batches) : 0;
+  const extras = num(p.extras), pack = num(p.packaging), hrs = num(p.hours);
+  const labor = hrs * R.labor, oh = hrs * R.overhead;
+  const cost = recipeIng + extras + pack + labor + oh;
+  const denom = 1 - num(S.cardFee) - num(S.targetProfit);
+  const price = cost > 0 && denom > 0 ? roundUp(cost / denom, num(S.roundTo)) : 0;
+  const rush = p.rush ? Math.round(price * num(S.rushPct) * 100) / 100 : 0;
+  const del = p.delivery ? num(S.delBase) + num(p.miles) * num(S.delMile) : 0;
+  const quote = price + rush + del;
+  const deposit = quote * num(S.depositPct);
+  const profit = (price + rush) * (1 - num(S.cardFee)) - cost;
+  const toOrder = () => { close(); openOrder({ what: p.name, price: price + rush, deliveryFee: p.delivery ? del : "", pickup: p.delivery ? "Delivery" : "Pickup", estCost: Math.round(cost * 100) / 100, status: "Quote sent" }); };
+  return html`<${Sheet} wide=${true} title="Price a custom order" onClose=${close} foot=${html`<button className="btn" onClick=${close}>Close</button><button className="btn primary" onClick=${toOrder} disabled=${!(quote > 0)}>Save as an order</button>`}>
+    <div className="split">
+      <div className="fields">
+        <${Field} label="What is it?" full=${true}><input id="p-name" className="input" value=${p.name} placeholder="For example: 3-tier wedding cake, 100 servings" onChange=${(e) => set("name")(e.target.value)} /><//>
+        <${Field} label="Based on a menu recipe (optional)" hint=${item ? `One batch of ingredients costs ${fm(menuCalc(item, D.ingMap, R, S).batchIng)}` : "Pick one to count its ingredients."}>
+          <select id="p-recipe" className="input" value=${p.recipe} onChange=${(e) => set("recipe")(e.target.value)}><option value="">None</option>${D.menu.map((m) => html`<option key=${m.id} value=${m.id}>${m.name}</option>`)}</select><//>
+        <${Field} label="How many batches"><${Num} id="p-batches" value=${p.batches} onChange=${set("batches")} after="batches" /><//>
+        <${Field} label="Extra ingredients and decorations" hint="Flowers, fondant, toppers, special chocolate"><${Money} id="p-extras" value=${p.extras} onChange=${set("extras")} /><//>
+        <${Field} label="Boxes, board, stand"><${Money} id="p-pack" value=${p.packaging} onChange=${set("packaging")} /><//>
+        <${Field} label="Hours of work" hint="All of it: bake, decorate, pack, clean up. Detailed designs take longer."><${Num} id="p-hours" value=${p.hours} onChange=${set("hours")} after="hours" /><//>
+        <${Field} label="Servings or pieces"><${Num} id="p-serv" value=${p.servings} onChange=${set("servings")} /><//>
+        <${Field} label="Rush order?" hint=${`Adds ${pct(S.rushPct)}`}><${Chips} options=${["No", "Yes"]} value=${p.rush ? "Yes" : "No"} onChange=${(v) => set("rush")(v === "Yes")} /><//>
+        <${Field} label="Delivery?" hint=${`${fm(S.delBase)} + ${fm(S.delMile)} per mile`}><${Chips} options=${["No", "Yes"]} value=${p.delivery ? "Yes" : "No"} onChange=${(v) => set("delivery")(v === "Yes")} /><//>
+        ${p.delivery ? html`<${Field} label="Miles (one way)"><${Num} id="p-miles" value=${p.miles} onChange=${set("miles")} after="mi" /><//>` : null}
+      </div>
+      <div className="resultbox">
+        <div className="eyebrow">Price to quote</div>
+        <div className="big" style=${{ color: "var(--accent)" }}>${fm(quote)}</div>
+        <div className="kv">
+          <span>Recipe ingredients</span><span className="v">${fm(recipeIng)}</span>
+          <span>Extras</span><span className="v">${fm(extras)}</span>
+          <span>Boxes and board</span><span className="v">${fm(pack)}</span>
+          <span>Your time (${hrs || 0} h × ${fm(R.labor)})</span><span className="v">${fm(labor)}</span>
+          <span>Rent and bills (${hrs || 0} h × ${fm(R.overhead)})</span><span className="v">${fm(oh)}</span>
+          <span className="total">Total cost</span><span className="v total">${fm(cost)}</span>
+          <span>Price with ${pct(S.targetProfit)} profit</span><span className="v">${fm(price)}</span>
+          ${p.rush ? html`<span>Rush fee</span><span className="v">${fm(rush)}</span>` : null}
+          ${p.delivery ? html`<span>Delivery</span><span className="v">${fm(del)}</span>` : null}
+          <span className="total">Quote</span><span className="v total">${fm(quote)}</span>
+          <span>Ask for a deposit of</span><span className="v">${fm(deposit)}</span>
+          ${num(p.servings) > 0 ? html`<span>Per serving</span><span className="v">${fm(quote / num(p.servings))}</span>` : null}
+          <span>Your profit</span><span className="v" style=${{ color: profit >= 0 ? "var(--ok)" : "var(--bad)" }}>${fm(profit)}</span>
+        </div>
+        ${R.hours > 0 ? null : html`<div className="banner warn">Add your hours per month in Setup so time is counted.</div>`}
+      </div>
+    </div>
+  <//>`;
+}
+
+/* ---------------- views ---------------- */
+function TodayView({ ctx }) {
+  const { D, S, R, open, go } = ctx;
+  const t = today(), in7 = addDays(t, 7);
+  const due = D.orders.filter((o) => o.dueDate && o.dueDate >= t && o.dueDate <= in7 && !["Cancelled", "Done"].includes(o.status)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const unpaid = D.orders.map((o) => ({ o, c: orderCalc(o) })).filter((x) => x.c.pay === "Balance due" || x.c.pay === "Overdue").sort((a, b) => (a.c.pay === "Overdue" ? -1 : 1) - (b.c.pay === "Overdue" ? -1 : 1) || String(a.o.dueDate).localeCompare(String(b.o.dueDate)));
+  const owed = sum(unpaid, (x) => x.c.balance);
+  const overdue = unpaid.filter((x) => x.c.pay === "Overdue");
+  const reach = D.customers.filter((c) => c.next && c.days <= 30).sort((a, b) => a.days - b.days);
+  const low = D.ingredients.filter(isLow);
+  const lowCost = sum(low, (i) => num(i.buyQty) * num(i.price));
+  const mk = monthKey(t);
+  const M = monthCalc(mk, D.months, D.receipts, S, R);
+  const ordersMonth = D.orders.filter((o) => monthKey(o.dueDate) === mk && o.status !== "Cancelled");
+  const menuStatus = D.menuCalcs.reduce((a, x) => { a[x.c.status] = (a[x.c.status] || 0) + 1; return a; }, {});
+  const isEmpty = !D.orders.length && !D.menu.length && !D.ingredients.length;
+  const dateStr = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">${dateStr}</div><h1>Today at Suga's</h1></div></div>
+    <div className="actions">
+      <button className="action" onClick=${() => open({ type: "order", order: {} })}><span className="ic"><${Icon} name="plus" /></span><span className="grow"><b>New order</b><span>Cake, cupcakes, catering</span></span></button>
+      <button className="action" onClick=${() => open({ type: "price" })}><span className="ic"><${Icon} name="calc" /></span><span className="grow"><b>Price a custom order</b><span>Get a quote in a minute</span></span></button>
+      <button className="action" onClick=${() => open({ type: "receipt", r: {} })}><span className="ic"><${Icon} name="receipt" /></span><span className="grow"><b>Add a receipt</b><span>Sam's, Costco, H-E-B…</span></span></button>
+      <button className="action" onClick=${() => go("supplies", "count")}><span className="ic"><${Icon} name="count" /></span><span className="grow"><b>Count supplies</b><span>Once a week</span></span></button>
+    </div>
+    ${isEmpty ? html`<div className="card" style=${{ marginBottom: "16px" }}>
+      <div className="card-head"><h2>Get started</h2></div>
+      <div className="checklist">
+        <button onClick=${() => go("setup")}><span className=${"n" + (num(S.ownerPay) > 0 ? " done" : "")}>1</span><span>Check your monthly bills and add your own pay <span className="muted small">(Setup)</span></span></button>
+        <button onClick=${() => go("menu", "ingredients")}><span className="n">2</span><span>Add the ingredients you buy, with prices from your receipts</span></button>
+        <button onClick=${() => go("menu")}><span className="n">3</span><span>Add your menu items and their recipes to see true costs</span></button>
+        <button onClick=${() => open({ type: "order", order: {} })}><span className="n">4</span><span>Add your next custom order</span></button>
+      </div>
+      <div className="row" style=${{ marginTop: "12px" }}><span className="muted small">Want to see how it works first?</span><button className="btn small" onClick=${ctx.loadExamples} disabled=${ctx.readOnly}>Load example data</button></div>
+    </div>` : null}
+    <div className="grid2">
+      <div className="card">
+        <div className="card-head"><h2>Due in the next 7 days</h2><button className="link" onClick=${() => go("orders")}>All orders</button></div>
+        ${due.length ? html`<div className="list">${due.slice(0, 6).map((o) => html`<${OrderRow} key=${o.id} o=${o} onOpen=${() => open({ type: "order", order: o })} />`)}</div>`
+          : html`<div className="muted">Nothing due this week.</div>`}
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>Waiting on payment</h2><span className="big money" style=${{ fontSize: "24px", color: owed > 0 ? "var(--bad)" : "var(--ok)" }}>${fm0(owed)}</span></div>
+        ${unpaid.length ? html`<div className="list">${unpaid.slice(0, 5).map(({ o, c }) => html`<button key=${o.id} className="item" onClick=${() => open({ type: "order", order: o })}>
+            <div className="avatar">${initials(o.customer)}</div><div className="main"><div className="title">${o.customer}</div><div className="sub">${o.what || ""} · due ${fmtDate(o.dueDate) || "no date"}${o.invoiceSent ? " · invoice sent " + fmtDate(o.invoiceSent) : ""}</div></div>
+            <div className="end"><div className="money" style=${{ fontWeight: 700 }}>${fm(c.balance)}</div><${Chip} s=${c.pay} /></div></button>`)}</div>`
+          : html`<div className="muted">Everyone has paid.</div>`}
+        ${overdue.length ? html`<div className="small" style=${{ color: "var(--bad)", marginTop: "8px", fontWeight: 600 }}>${overdue.length} overdue: the due date has passed and it isn't fully paid.</div>` : null}
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>${monthLabel(mk)}</h2><button className="link" onClick=${() => go("money")}>Money</button></div>
+        ${M.sales == null ? html`<div className="stack"><div className="muted">Sales for this month aren't in yet. Add them from Square at the end of the month.</div>
+            <div className="kv"><span>Spent on supplies so far</span><span className="v">${fm(M.purchases)}</span><span>Custom orders due this month</span><span className="v">${ordersMonth.length} · ${fm(sum(ordersMonth, (o) => orderCalc(o).total))}</span></div></div>`
+          : html`<div className="stack"><div><div className="eyebrow">${M.profit >= 0 ? "Profit" : "Short by"}</div><div className="big" style=${{ color: M.profit >= 0 ? "var(--ok)" : "var(--bad)" }}>${fm0(Math.abs(M.profit))}</div></div>
+            <div className="kv"><span>Sales</span><span className="v">${fm(M.sales)}</span><span>Expenses</span><span className="v">${fm(M.expenses)}</span></div></div>`}
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>Reach out</h2><button className="link" onClick=${() => go("customers")}>Customers</button></div>
+        ${reach.length ? html`<div className="list">${reach.slice(0, 4).map((c) => html`<button key=${c.name} className="item" onClick=${() => open({ type: "customer", name: c.name })}>
+            <div className="avatar">${initials(c.name)}</div><div className="main"><div className="title">${c.name}</div><div className="sub">${c.next.what} · ${fmtDate(c.next.date)}</div></div>
+            <div className="end"><${Chip} s="">${c.days === 0 ? "today" : "in " + c.days + " days"}<//></div></button>`)}</div>
+            <div className="hint" style=${{ marginTop: "8px" }}>A short message or a small offer before a birthday brings people back.</div>`
+          : html`<div className="muted">No special dates in the next 30 days. Add birthdays and anniversaries to customers.</div>`}
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>Buy soon</h2><button className="link" onClick=${() => go("supplies")}>Shopping list</button></div>
+        ${low.length ? html`<div className="stack"><div className="row"><span className="big" style=${{ fontSize: "24px" }}>${low.length}</span><span className="muted">items are low · about ${fm0(lowCost)}</span></div>
+            <div className="row">${low.slice(0, 8).map((i) => html`<${Chip} key=${i.id} s="Buy now">${i.name}<//>`)}</div></div>`
+          : html`<div className="muted">Nothing is low. Count supplies once a week to keep this right.</div>`}
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>Menu prices</h2><button className="link" onClick=${() => go("menu")}>Menu</button></div>
+        ${D.menu.length ? html`<div className="row">
+            <${Chip} s="OK">${menuStatus["OK"] || 0} OK<//><${Chip} s="Too cheap">${menuStatus["Too cheap"] || 0} too cheap<//><${Chip} s="Losing money">${menuStatus["Losing money"] || 0} losing money<//>
+          </div><div className="hint" style=${{ marginTop: "8px" }}>Every baking hour costs ${fm(R.perHour)} in rent, bills, and pay.</div>`
+          : html`<div className="muted">Add menu items to check if each price covers its true cost.</div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function OrdersView({ ctx }) {
+  const { D, open, store, toast } = ctx;
+  const [f, setF] = useState("upcoming");
+  const [q, setQ] = useState("");
+  const t = today(), in7 = addDays(t, 7);
+  const match = (o) => !q || nkey(o.customer + " " + (o.what || "")).includes(nkey(q));
+  let list = D.orders.filter(match);
+  if (f === "upcoming") list = list.filter((o) => !["Done", "Cancelled"].includes(o.status)).sort((a, b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+  else if (f === "unpaid") list = list.filter((o) => ["Balance due", "Overdue"].includes(orderCalc(o).pay)).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+  else if (f === "done") list = list.filter((o) => o.status === "Done").sort((a, b) => String(b.dueDate).localeCompare(String(a.dueDate)));
+  else list = list.sort((a, b) => String(b.dueDate || "").localeCompare(String(a.dueDate || "")));
+  const markPaid = (o) => { const c = orderCalc(o); store.write("orders", o.id, { ...o, otherPaid: num(o.otherPaid) + c.balance }).then(() => toast("Marked paid")).catch(() => {}); };
+  const markDone = (o) => store.write("orders", o.id, { ...o, status: "Done" }).then(() => toast("Marked done")).catch(() => {});
+  const groups = f === "upcoming" ? [
+    ["Late", list.filter((o) => o.dueDate && o.dueDate < t)],
+    ["This week", list.filter((o) => o.dueDate && o.dueDate >= t && o.dueDate <= in7)],
+    ["Later", list.filter((o) => o.dueDate && o.dueDate > in7)],
+    ["No due date", list.filter((o) => !o.dueDate)],
+  ] : [["", list]];
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">Custom and catering</div><h1>Orders</h1></div>
+      <div className="row"><button className="btn" onClick=${() => open({ type: "price" })}><${Icon} name="calc" size=${18} /> Price it</button><button className="btn primary" onClick=${() => open({ type: "order", order: {} })}><${Icon} name="plus" size=${18} /> New order</button></div></div>
+    <div className="spread" style=${{ marginBottom: "14px", flexWrap: "wrap" }}>
+      <div className="subtabs" style=${{ margin: 0 }}>${[["upcoming", "Upcoming"], ["unpaid", "Unpaid"], ["done", "Done"], ["all", "All"]].map(([k, l]) => html`<button key=${k} className=${"subtab" + (f === k ? " on" : "")} onClick=${() => setF(k)}>${l}</button>`)}</div>
+      <input id="o-search" className="input" style=${{ maxWidth: "260px" }} placeholder="Search name or item" value=${q} onChange=${(e) => setQ(e.target.value)} />
+    </div>
+    ${!D.orders.length ? html`<${Empty} title="No orders yet" text="Add each custom cake, cupcake, or catering order here. You'll see what's due and who still owes you."><button className="btn primary" onClick=${() => open({ type: "order", order: {} })}>Add an order</button><//>`
+      : !list.length ? html`<${Empty} title="Nothing here" text="No orders match this view." />`
+      : groups.filter(([, l]) => l.length).map(([g, l]) => html`<div key=${g} style=${{ marginBottom: "18px" }}>${g ? html`<div className="eyebrow" style=${{ margin: "0 0 8px" }}>${g} · ${l.length}</div>` : null}
+          <div className="list">${l.map((o) => html`<${OrderRow} key=${o.id} o=${o} onOpen=${() => open({ type: "order", order: o })} onPaid=${() => markPaid(o)} onDone=${() => markDone(o)} onInvoice=${() => open({ type: "invoice", orderId: o.id })} />`)}</div></div>`)}
+  </div>`;
+}
+
+function CustomersView({ ctx }) {
+  const { D, open } = ctx;
+  const [q, setQ] = useState("");
+  const [f, setF] = useState("all");
+  let list = D.customers.filter((c) => !q || nkey(c.name + " " + (c.company || "")).includes(nkey(q)));
+  if (f === "repeat") list = list.filter((c) => c.count >= 2);
+  if (f === "dates") list = list.filter((c) => c.next).sort((a, b) => a.days - b.days);
+  else list = list.sort((a, b) => b.spent - a.spent || a.name.localeCompare(b.name));
+  const repeat = D.customers.filter((c) => c.count >= 2).length;
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">${D.customers.length} customers · ${repeat} repeat</div><h1>Customers</h1></div>
+      <button className="btn primary" onClick=${() => open({ type: "customer", name: "" })}><${Icon} name="plus" size=${18} /> Add customer</button></div>
+    <div className="spread" style=${{ marginBottom: "14px", flexWrap: "wrap" }}>
+      <div className="subtabs" style=${{ margin: 0 }}>${[["all", "All"], ["repeat", "Repeat"], ["dates", "Special dates"]].map(([k, l]) => html`<button key=${k} className=${"subtab" + (f === k ? " on" : "")} onClick=${() => setF(k)}>${l}</button>`)}</div>
+      <input id="c-search" className="input" style=${{ maxWidth: "260px" }} placeholder="Search" value=${q} onChange=${(e) => setQ(e.target.value)} />
+    </div>
+    ${!D.customers.length ? html`<${Empty} title="No customers yet" text="Customers are added for you when you save an order. You can also add regulars and their birthdays here." />`
+      : html`<div className="list">${list.map((c) => html`<button key=${c.name} className="item" onClick=${() => open({ type: "customer", name: c.name })}>
+          <div className="avatar">${initials(c.name)}</div>
+          <div className="main"><div className="title">${c.name}${c.company ? html` <span className="muted" style=${{ fontWeight: 400 }}>· ${c.company}</span>` : null}</div>
+            <div className="sub">${c.count} order${c.count === 1 ? "" : "s"} · ${fm(c.spent)}${c.last ? " · last " + fmtDate(c.last) : ""}</div>
+            <div className="row" style=${{ marginTop: "6px", gap: "6px" }}>${c.count >= 2 ? html`<${Chip} s="Repeat" />` : null}${c.next ? html`<${Chip} s="">${c.next.what}: ${fmtDate(c.next.date)}${c.days <= 30 ? " (" + c.days + " days)" : ""}<//>` : null}</div></div>
+        </button>`)}</div>`}
+  </div>`;
+}
+function CustomerEditor({ name, ctx, close }) {
+  const { D, store, toast, open } = ctx;
+  const agg = D.customers.find((c) => nkey(c.name) === nkey(name));
+  const doc = D.customerDocs.find((c) => nkey(c.name) === nkey(name));
+  const [c, setC] = useState(() => ({ name: name || "", company: "", phone: "", email: "", notes: "", ...(doc || {}), dates: (doc && doc.dates) || [] }));
+  const [confirm, setConfirm] = useState(false);
+  const set = (k) => (v) => setC((x) => ({ ...x, [k]: v }));
+  const hasOrders = agg && agg.orders.length > 0;
+  const dates = [...c.dates]; while (dates.length < 3) dates.push({ what: "", date: "" });
+  const setDate = (i, k, v) => { const d = dates.map((x) => ({ ...x })); d[i][k] = v; set("dates")(d); };
+  const save = async () => {
+    if (!c.name.trim()) { toast("Add a name first."); return; }
+    const id = (doc && doc.id) || slug(c.name);
+    try { await store.write("customers", id, { ...c, name: c.name.trim(), dates: dates.filter((d) => d.date) }); toast("Customer saved"); close(); } catch (e) {}
+  };
+  const del = async () => { try { await store.remove("customers", doc.id); toast("Customer removed"); close(); } catch (e) {} };
+  const copy = (txt) => { try { navigator.clipboard.writeText(txt).then(() => toast("Copied"), () => toast(txt)); } catch (e) { toast(txt); } };
+  return html`<${Sheet} title=${name ? c.name || name : "New customer"} onClose=${close} foot=${html`
+      ${doc && !hasOrders ? (confirm ? html`<div className="left"><${ConfirmDelete} what="this customer" onYes=${del} onNo=${() => setConfirm(false)} /></div>` : html`<button className="btn danger left" onClick=${() => setConfirm(true)}>Delete</button>`) : null}
+      <button className="btn" onClick=${close}>Cancel</button><button className="btn primary" onClick=${save} disabled=${ctx.readOnly}>Save</button>`}>
+    ${agg ? html`<div className="grid3"><div className="card"><div className="eyebrow">Orders</div><div className="big">${agg.count}</div></div>
+      <div className="card"><div className="eyebrow">Total spent</div><div className="big">${fm0(agg.spent)}</div></div>
+      <div className="card"><div className="eyebrow">Last order</div><div className="big" style=${{ fontSize: "22px" }}>${agg.last ? fmtDate(agg.last) : "–"}</div></div></div>` : null}
+    <div className="fields">
+      <${Field} label="Name" hint=${hasOrders ? "The name links this customer to their orders, so it can't be changed here." : null}><input id="c-name" className="input" value=${c.name} disabled=${hasOrders} onChange=${(e) => set("name")(e.target.value)} /><//>
+      <${Field} label="Company (for office clients)"><input id="c-company" className="input" value=${c.company || ""} onChange=${(e) => set("company")(e.target.value)} /><//>
+      <${Field} label="Phone"><div className="row" style=${{ flexWrap: "nowrap" }}><input id="c-phone" className="input" value=${c.phone || ""} onChange=${(e) => set("phone")(e.target.value)} />${c.phone ? html`<button className="icon-btn" aria-label="Copy phone" onClick=${() => copy(c.phone)}><${Icon} name="copy" size=${16} /></button>` : null}</div><//>
+      <${Field} label="Email"><div className="row" style=${{ flexWrap: "nowrap" }}><input id="c-email" className="input" value=${c.email || ""} onChange=${(e) => set("email")(e.target.value)} />${c.email ? html`<button className="icon-btn" aria-label="Copy email" onClick=${() => copy(c.email)}><${Icon} name="copy" size=${16} /></button>` : null}</div><//>
+    </div>
+    <div><div className="section-title">Special dates</div><div className="hint" style=${{ marginBottom: "8px" }}>Birthdays, anniversaries, office events. They show on Today 30 days ahead.</div>
+      <div className="stack">${dates.map((d, i) => html`<div key=${i} className="fields"><input id=${"c-dw" + i} className="input" placeholder="What (e.g. Daughter's birthday)" value=${d.what} onChange=${(e) => setDate(i, "what", e.target.value)} /><input id=${"c-dd" + i} type="date" className="input" value=${d.date} onChange=${(e) => setDate(i, "date", e.target.value)} /></div>`)}</div></div>
+    <${Field} label="Notes"><textarea id="c-notes" className="input" value=${c.notes || ""} placeholder="Favorite flavors, allergies, how they like to be contacted" onChange=${(e) => set("notes")(e.target.value)} /><//>
+    ${agg && agg.orders.length ? html`<div><div className="section-title">Order history</div><div className="list" style=${{ marginTop: "8px" }}>${agg.orders.map((o) => html`<${OrderRow} key=${o.id} o=${o} onOpen=${() => open({ type: "order", order: o })} />`)}</div></div>` : null}
+  <//>`;
+}
+
+function MenuView({ ctx, sub }) {
+  const { D, R, S, open, go } = ctx;
+  const tab = sub === "ingredients" ? "ingredients" : "items";
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">Every baking hour costs ${fm(R.perHour)}</div><h1>Menu and prices</h1></div>
+      <button className="btn primary" onClick=${() => open(tab === "items" ? { type: "menuItem", item: {} } : { type: "ingredient", ing: {} })}><${Icon} name="plus" size=${18} /> ${tab === "items" ? "Add menu item" : "Add ingredient"}</button></div>
+    <div className="subtabs"><button className=${"subtab" + (tab === "items" ? " on" : "")} onClick=${() => go("menu")}>Menu items</button><button className=${"subtab" + (tab === "ingredients" ? " on" : "")} onClick=${() => go("menu", "ingredients")}>Ingredients</button></div>
+    ${tab === "items" ? (D.menu.length ? html`<div className="card" style=${{ padding: 0 }}><div className="table-wrap"><table className="t">
+        <thead><tr><th>Item</th><th className="r">Price now</th><th className="r">True cost</th><th className="r">Profit</th><th className="r">Target price</th><th>Check</th></tr></thead>
+        <tbody>${D.menuCalcs.map(({ it, c }) => html`<tr key=${it.id} className="click" onClick=${() => open({ type: "menuItem", item: it })}>
+          <td style=${{ fontWeight: 600 }}>${it.name}<div className="small muted" style=${{ fontWeight: 400 }}>${num(it.batch) || "?"} per batch · ${num(it.minutes) || "?"} min</div></td>
+          <td className="r">${fm(num(it.price))}</td><td className="r">${fm(c.total)}</td>
+          <td className="r" style=${{ color: c.profit < 0 ? "var(--bad)" : "inherit" }}>${num(it.price) > 0 ? fm(c.profit) + " (" + pct(c.margin) + ")" : "–"}</td>
+          <td className="r" style=${{ fontWeight: 700 }}>${c.target ? fm(c.target) : "–"}</td><td><${Chip} s=${c.status} /></td></tr>`)}</tbody></table></div></div>
+        <div className="hint" style=${{ marginTop: "10px" }}>True cost = ingredients + packaging + your time + rent and bills + card fee. Target price adds your ${pct(S.targetProfit)} profit goal.</div>`
+      : html`<${Empty} title="No menu items yet" text="Add a regular menu item and its recipe. You'll see what one really costs and the price that covers it."><button className="btn primary" onClick=${() => open({ type: "menuItem", item: {} })}>Add a menu item</button><//>`)
+    : (D.ingredients.length ? html`<div className="card" style=${{ padding: 0 }}><div className="table-wrap"><table className="t">
+        <thead><tr><th>Ingredient</th><th>Store</th><th className="r">You pay</th><th className="r">Cost</th><th>Note</th></tr></thead>
+        <tbody>${[...D.ingredients].sort((a, b) => a.name.localeCompare(b.name)).map((i) => { const b = ingBase(i); const best = bestAlt(i);
+          return html`<tr key=${i.id} className="click" onClick=${() => open({ type: "ingredient", ing: i })}>
+          <td style=${{ fontWeight: 600 }}>${i.name}</td><td>${i.store || "–"}</td><td className="r">${num(i.price) ? fm(num(i.price)) + " / " + (num(i.amount) || "?") + " " + (i.unit || "") : "–"}</td>
+          <td className="r">${b ? "$" + b.per.toFixed(4) + " per " + BASE[b.type] : html`<span style=${{ color: "var(--bad)" }}>add price</span>`}</td>
+          <td>${best ? html`<${Chip} s="OK">Cheaper at ${best.store}<//>` : isLow(i) ? html`<${Chip} s="Buy now">Low<//>` : null}</td></tr>`; })}</tbody></table></div></div>`
+      : html`<${Empty} title="No ingredients yet" text="Add what you buy with the price and size from the receipt. Recipes use these prices."><button className="btn primary" onClick=${() => open({ type: "ingredient", ing: {} })}>Add an ingredient</button><//>`)}
+  </div>`;
+}
+function bestAlt(i) {
+  const b = ingBase(i); if (!b) return null; let best = null;
+  for (const a of i.alts || []) { const ab = ingBase(a); if (ab && ab.type === b.type && ab.per < b.per - 1e-9 && (!best || ab.per < best.per)) best = { store: a.store, per: ab.per }; }
+  return best;
+}
+function MenuEditor({ item, ctx, close }) {
+  const { D, R, S, store, toast, open } = ctx;
+  const isNew = !item.id;
+  const [m, setM] = useState(() => ({ name: "", batch: "", minutes: "", waste: 0.05, packaging: "", price: "", lines: [], ...item }));
+  const [confirm, setConfirm] = useState(false);
+  const set = (k) => (v) => setM((x) => ({ ...x, [k]: v }));
+  const setLine = (i, k, v) => setM((x) => ({ ...x, lines: x.lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)) }));
+  const addLine = () => setM((x) => ({ ...x, lines: [...x.lines, { ing: "", amount: "", unit: "cup" }] }));
+  const delLine = (i) => setM((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }));
+  const c = menuCalc(m, D.ingMap, R, S);
+  const ings = [...D.ingredients].sort((a, b) => a.name.localeCompare(b.name));
+  const save = async () => {
+    if (!m.name.trim()) { toast("Give the item a name first."); return; }
+    const data = { ...m, name: m.name.trim(), batch: num(m.batch), minutes: num(m.minutes), waste: num(m.waste), packaging: num(m.packaging), price: num(m.price),
+      lines: m.lines.filter((l) => l.ing).map((l) => ({ ing: l.ing, amount: num(l.amount), unit: l.unit, note: l.note || "" })) };
+    try { await store.write("menu", m.id || newId(), data); toast("Menu item saved"); close(); } catch (e) {}
+  };
+  const del = async () => { try { await store.remove("menu", m.id); toast("Menu item deleted"); close(); } catch (e) {} };
+  return html`<${Sheet} wide=${true} title=${isNew ? "New menu item" : m.name || "Menu item"} onClose=${close} foot=${html`
+      ${!isNew ? (confirm ? html`<div className="left"><${ConfirmDelete} what="this item" onYes=${del} onNo=${() => setConfirm(false)} /></div>` : html`<button className="btn danger left" onClick=${() => setConfirm(true)}>Delete</button>`) : null}
+      <button className="btn" onClick=${close}>Cancel</button><button className="btn primary" onClick=${save} disabled=${ctx.readOnly}>Save</button>`}>
+    <div className="split">
+      <div className="stack">
+        <div className="fields">
+          <${Field} label="Name" full=${true}><input id="m-name" className="input" value=${m.name} placeholder="For example: Italian Cream Cupcake" onChange=${(e) => set("name")(e.target.value)} /><//>
+          <${Field} label="One batch makes"><${Num} id="m-batch" value=${m.batch} onChange=${set("batch")} after="items" /><//>
+          <${Field} label="Time for one batch" hint="Mix, bake, cool, frost, decorate, pack, clean up"><${Num} id="m-min" value=${m.minutes} onChange=${set("minutes")} after="min" /><//>
+          <${Field} label="Unsold or thrown away"><${Pct} id="m-waste" value=${m.waste} onChange=${set("waste")} /><//>
+          <${Field} label="Packaging per item" hint="Liner, box, sticker"><${Money} id="m-pack" value=${m.packaging} onChange=${set("packaging")} /><//>
+          <${Field} label="Price you charge now"><${Money} id="m-price" value=${m.price} onChange=${set("price")} /><//>
+        </div>
+        <div>
+          <div className="spread"><div className="section-title">Recipe for one batch</div><button className="btn small ghost" onClick=${() => open({ type: "ingredient", ing: {} })}>+ New ingredient</button></div>
+          <div className="hint" style=${{ marginBottom: "8px" }}>Use the units you bake with. The app changes lb to cups and so on for you.</div>
+          <div className="lines">${m.lines.map((l, i) => { const r = c.lines[i] || {}; return html`<div key=${i} className="line">
+              <select id=${"m-ing" + i} className="input ingsel" value=${l.ing} onChange=${(e) => setLine(i, "ing", e.target.value)}><option value="">Pick an ingredient</option>${ings.map((g) => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}</select>
+              <input id=${"m-amt" + i} className="input" inputMode="decimal" placeholder="Amount" value=${l.amount} onChange=${(e) => setLine(i, "amount", e.target.value)} />
+              <select id=${"m-unit" + i} className="input" value=${l.unit} onChange=${(e) => setLine(i, "unit", e.target.value)}>${UNIT_NAMES.map((u) => html`<option key=${u} value=${u}>${u}</option>`)}</select>
+              <div className=${"cost" + (r.err ? " err" : "")} title=${r.note || ""}>${r.err ? r.err : fm(r.cost)}</div>
+              <button className="x" aria-label="Remove line" onClick=${() => delLine(i)}><${Icon} name="close" size=${16} /></button></div>`; })}</div>
+          <button className="btn small" style=${{ marginTop: "10px" }} onClick=${addLine} disabled=${!ings.length}><${Icon} name="plus" size=${16} /> Add an ingredient line</button>
+          ${!ings.length ? html`<div className="hint" style=${{ marginTop: "6px" }}>Add ingredients first (with prices), then build the recipe.</div>` : null}
+        </div>
+      </div>
+      <div className="resultbox">
+        <div className="spread"><div className="eyebrow">Target price per item</div><${Chip} s=${c.status} /></div>
+        <div className="big" style=${{ color: "var(--accent)" }}>${c.target ? fm(c.target) : "–"}</div>
+        <div className="table-wrap"><table className="t"><thead><tr><th></th><th className="r">1 item</th><th className="r">Whole batch</th></tr></thead><tbody>
+          ${[["Ingredients", c.ing, c.batchIng], ["Packaging", c.pack, c.pack * c.sell], ["Your time", c.labor, c.labor * c.sell], ["Rent and bills", c.oh, c.oh * c.sell], ["Card fee", c.card, c.card * c.sell]]
+            .map(([l, a, b]) => html`<tr key=${l}><td>${l}</td><td className="r">${fm(a)}</td><td className="r">${fm(b)}</td></tr>`)}
+          <tr><td style=${{ fontWeight: 700 }}>True cost</td><td className="r" style=${{ fontWeight: 700 }}>${fm(c.total)}</td><td className="r" style=${{ fontWeight: 700 }}>${fm(c.total * c.sell)}</td></tr>
+          <tr><td>Price now</td><td className="r">${fm(num(m.price))}</td><td className="r">${fm(num(m.price) * c.sell)}</td></tr>
+          <tr><td>Profit</td><td className="r" style=${{ color: c.profit < 0 ? "var(--bad)" : "var(--ok)" }}>${fm(c.profit)}</td><td className="r">${fm(c.profit * c.sell)}</td></tr>
+          <tr><td style=${{ fontWeight: 700 }}>Target price</td><td className="r" style=${{ fontWeight: 700 }}>${fm(c.target)}</td><td className="r" style=${{ fontWeight: 700 }}>${fm(c.target * c.sell)}</td></tr>
+        </tbody></table></div>
+        <div className="hint">${c.sell ? `You can sell about ${Math.round(c.sell * 10) / 10} from a batch. ` : ""}Whole batch helps when you sell a full cheesecake or a dozen. Profit goal: ${pct(S.targetProfit)}.</div>
+      </div>
+    </div>
+  <//>`;
+}
+function IngredientEditor({ ing, ctx, close }) {
+  const { D, S, store, toast } = ctx;
+  const isNew = !ing.id;
+  const [g, setG] = useState(() => ({ name: "", store: "", price: "", amount: "", unit: "lb", gpc: "", onHand: "", lowAt: "", buyQty: "", alts: [], ...ing }));
+  const [confirm, setConfirm] = useState(false);
+  const set = (k) => (v) => setG((x) => ({ ...x, [k]: v }));
+  const b = ingBase(g); const u = UNITS[g.unit];
+  const usedIn = D.menu.filter((m) => (m.lines || []).some((l) => l.ing === g.id));
+  const alts = [...(g.alts || [])]; if (alts.length < 3) alts.push({ store: "", price: "", amount: "", unit: g.unit });
+  const setAlt = (i, k, v) => { const a = alts.map((x) => ({ ...x })); a[i][k] = v; set("alts")(a); };
+  const save = async () => {
+    if (!g.name.trim()) { toast("Add a name first."); return; }
+    const data = { ...g, name: g.name.trim(), price: num(g.price), amount: num(g.amount), gpc: has(g.gpc) ? num(g.gpc) : null,
+      onHand: has(g.onHand) ? num(g.onHand) : null, lowAt: has(g.lowAt) ? num(g.lowAt) : null, buyQty: has(g.buyQty) ? num(g.buyQty) : null,
+      alts: alts.filter((a) => a.store && num(a.price) > 0).map((a) => ({ store: a.store, price: num(a.price), amount: num(a.amount), unit: a.unit })) };
+    try { await store.write("ingredients", g.id || newId(), data); toast("Ingredient saved"); close(); } catch (e) {}
+  };
+  const del = async () => { try { await store.remove("ingredients", g.id); toast("Ingredient deleted"); close(); } catch (e) {} };
+  const guess = guessGpc(g.name);
+  return html`<${Sheet} title=${isNew ? "New ingredient" : g.name} onClose=${close} foot=${html`
+      ${!isNew && !usedIn.length ? (confirm ? html`<div className="left"><${ConfirmDelete} what="this ingredient" onYes=${del} onNo=${() => setConfirm(false)} /></div>` : html`<button className="btn danger left" onClick=${() => setConfirm(true)}>Delete</button>`) : null}
+      <button className="btn" onClick=${close}>Cancel</button><button className="btn primary" onClick=${save} disabled=${ctx.readOnly}>Save</button>`}>
+    <div className="fields">
+      <${Field} label="Name" full=${true}><input id="g-name" className="input" value=${g.name} placeholder="For example: All-purpose flour, or Cupcake boxes" onChange=${(e) => set("name")(e.target.value)} /><//>
+      <${Field} label="Where you buy it" full=${true}><${Chips} options=${S.stores || []} value=${g.store} onChange=${set("store")} allowNone=${true} /><//>
+      <${Field} label="Price you paid"><${Money} id="g-price" value=${g.price} onChange=${set("price")} /><//>
+      <${Field} label="Amount in the package"><div className="row" style=${{ flexWrap: "nowrap" }}><input id="g-amt" className="input" inputMode="decimal" value=${g.amount} placeholder="25" onChange=${(e) => set("amount")(e.target.value)} />
+        <select id="g-unit" className="input" value=${g.unit} onChange=${(e) => set("unit")(e.target.value)}>${UNIT_NAMES.map((x) => html`<option key=${x} value=${x}>${x}</option>`)}</select></div><//>
+      ${u && u[0] !== "Count" ? html`<${Field} label="Grams in 1 cup (optional)" full=${true} hint=${guess ? `Leave blank to use the typical ${guess} g. Only matters if you buy by weight and measure in cups.` : "Only needed if you buy by weight and measure in cups (or the other way)."}>
+        <${Num} id="g-gpc" value=${g.gpc} onChange=${set("gpc")} after="g" placeholder=${guess ? String(guess) : ""} /><//>` : null}
+    </div>
+    <div className="card"><div className="spread"><span>Cost</span><b className="money">${b ? "$" + b.per.toFixed(4) + " per " + BASE[b.type] : "Add price and amount"}</b></div>
+      ${usedIn.length ? html`<div className="hint" style=${{ marginTop: "6px" }}>Used in: ${usedIn.map((m) => m.name).join(", ")}</div>` : null}</div>
+    <div><div className="section-title">Stock</div><div className="hint" style=${{ marginBottom: "8px" }}>Count in packages. When you have this many or fewer, it goes on the shopping list.</div>
+      <div className="fields"><${Field} label="Packages on hand"><${Num} id="g-on" value=${g.onHand} onChange=${set("onHand")} /><//>
+        <${Field} label="Buy more when at or below"><${Num} id="g-low" value=${g.lowAt} onChange=${set("lowAt")} /><//>
+        <${Field} label="How many to buy"><${Num} id="g-buy" value=${g.buyQty} onChange=${set("buyQty")} /><//></div></div>
+    <div><div className="section-title">Compare stores</div><div className="hint" style=${{ marginBottom: "8px" }}>Prices you've seen elsewhere. You'll see a note if another store is cheaper.</div>
+      <div className="stack">${alts.map((a, i) => { const ab = ingBase(a); return html`<div key=${i} className="row" style=${{ flexWrap: "nowrap" }}>
+        <select id=${"g-as" + i} className="input" value=${a.store} onChange=${(e) => setAlt(i, "store", e.target.value)}><option value="">Store</option>${(S.stores || []).map((s) => html`<option key=${s} value=${s}>${s}</option>`)}</select>
+        <input id=${"g-ap" + i} className="input" inputMode="decimal" placeholder="$" value=${a.price} onChange=${(e) => setAlt(i, "price", e.target.value)} />
+        <input id=${"g-aa" + i} className="input" inputMode="decimal" placeholder="amt" value=${a.amount} onChange=${(e) => setAlt(i, "amount", e.target.value)} />
+        <select id=${"g-au" + i} className="input" value=${a.unit} onChange=${(e) => setAlt(i, "unit", e.target.value)}>${UNIT_NAMES.map((x) => html`<option key=${x} value=${x}>${x}</option>`)}</select>
+        <span className="small" style=${{ minWidth: "92px", textAlign: "right", color: ab && b && ab.type === b.type && ab.per < b.per ? "var(--ok)" : "var(--muted)" }}>${ab ? "$" + ab.per.toFixed(4) + "/" + BASE[ab.type] : ""}</span></div>`; })}</div></div>
+  <//>`;
+}
+
+function SuppliesView({ ctx, sub }) {
+  const { D, S, store, toast, open, go } = ctx;
+  const tab = ["count", "receipts", "stores"].includes(sub) ? sub : "list";
+  const [mk, setMk] = useState(monthKey(today()));
+  const low = D.ingredients.filter(isLow);
+  const byStore = {}; low.forEach((i) => { (byStore[i.store || "Other"] = byStore[i.store || "Other"] || []).push(i); });
+  const bought = (i) => store.write("ingredients", i.id, { ...i, onHand: num(i.onHand) + (num(i.buyQty) || 1), counted: today() }).then(() => toast(i.name + " restocked")).catch(() => {});
+  const timers = useRef({});
+  const [drafts, setDrafts] = useState({});
+  const setCount = (i, v) => {
+    setDrafts((d) => ({ ...d, [i.id]: v }));
+    clearTimeout(timers.current[i.id]);
+    timers.current[i.id] = setTimeout(() => { store.write("ingredients", i.id, { ...i, onHand: v === "" ? null : num(v), counted: today() }).catch(() => {}); }, 600);
+  };
+  const shown = (i) => (drafts[i.id] !== undefined ? drafts[i.id] : has(i.onHand) ? String(i.onHand) : "");
+  const recMonth = D.receipts.filter((r) => monthKey(r.date) === mk).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const yr = today().slice(0, 4);
+  const stores = [...new Set([...(S.stores || []), ...D.receipts.map((r) => r.store).filter(Boolean)])];
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">${low.length ? low.length + " items to buy" : "Nothing low right now"}</div><h1>Supplies</h1></div>
+      <button className="btn primary" onClick=${() => open({ type: "receipt", r: {} })}><${Icon} name="plus" size=${18} /> Add receipt</button></div>
+    <div className="subtabs">${[["list", "Shopping list"], ["count", "Count"], ["receipts", "Receipts"], ["stores", "Stores"]].map(([k, l]) => html`<button key=${k} className=${"subtab" + (tab === k ? " on" : "")} onClick=${() => go("supplies", k === "list" ? "" : k)}>${l}</button>`)}</div>
+    ${tab === "list" ? (low.length ? html`<div className="stack">${Object.entries(byStore).map(([s, items]) => html`<div key=${s} className="card">
+          <div className="card-head"><h2>${s}</h2><span className="money muted">${fm(sum(items, (i) => (num(i.buyQty) || 1) * num(i.price)))}</span></div>
+          <div className="list">${items.map((i) => html`<div key=${i.id} className="item"><div className="main"><div className="title">${i.name}</div><div className="sub">Buy ${num(i.buyQty) || 1} × ${num(i.amount)} ${i.unit} · have ${num(i.onHand)}</div></div>
+            <div className="end row"><span className="money">${fm((num(i.buyQty) || 1) * num(i.price))}</span><button className="btn small" onClick=${() => bought(i)}>Bought it</button></div></div>`)}</div></div>`)}
+          <div className="hint">"Bought it" adds the packages to your count.</div></div>`
+        : html`<${Empty} title="Nothing to buy" text=${D.ingredients.some((i) => has(i.lowAt)) ? "Everything is above its 'buy more' level. Count once a week to keep this right." : "Set a 'buy more when at or below' number on your ingredients, then count once a week."}><button className="btn" onClick=${() => go("supplies", "count")}>Count supplies</button><//>`)
+    : tab === "count" ? (D.ingredients.length ? html`<div className="card"><div className="hint" style=${{ marginBottom: "10px" }}>Count in packages (for example 1.5 bags). Changes save by themselves.</div>
+        <div className="list">${[...D.ingredients].sort((a, b) => a.name.localeCompare(b.name)).map((i) => html`<div key=${i.id} className="item">
+          <div className="main"><div className="title">${i.name}</div><div className="sub">${num(i.amount) ? num(i.amount) + " " + i.unit + " package" : "package"}${has(i.lowAt) ? " · buy at " + num(i.lowAt) : ""}${i.counted ? " · counted " + fmtDate(i.counted) : ""}</div></div>
+          ${isLow({ ...i, onHand: shown(i) }) ? html`<${Chip} s="Buy now">Low<//>` : null}
+          <div className="stepper"><button aria-label=${"Less " + i.name} onClick=${() => setCount(i, String(Math.max(0, num(shown(i)) - 1)))}>−</button>
+            <input id=${"cnt-" + i.id} aria-label=${i.name + " on hand"} inputMode="decimal" value=${shown(i)} placeholder="–" onChange=${(e) => setCount(i, e.target.value)} />
+            <button aria-label=${"More " + i.name} onClick=${() => setCount(i, String(num(shown(i)) + 1))}>+</button></div></div>`)}</div></div>`
+        : html`<${Empty} title="Nothing to count yet" text="Add ingredients and packaging first. Then count them here once a week."><button className="btn primary" onClick=${() => open({ type: "ingredient", ing: {} })}>Add an ingredient</button><//>`)
+    : tab === "receipts" ? html`<div>
+        <div className="spread" style=${{ marginBottom: "12px" }}><div className="row"><button className="icon-btn" aria-label="Previous month" onClick=${() => setMk(shiftMonth(mk, -1))}><${Icon} name="left" size=${18} /></button>
+          <b>${monthLabel(mk)}</b><button className="icon-btn" aria-label="Next month" onClick=${() => setMk(shiftMonth(mk, 1))}><${Icon} name="right" size=${18} /></button></div>
+          <span className="big money" style=${{ fontSize: "22px" }}>${fm(sum(recMonth, (r) => num(r.amount)))}</span></div>
+        ${recMonth.length ? html`<div className="list">${recMonth.map((r) => html`<button key=${r.id} className="item" onClick=${() => open({ type: "receipt", r })}>
+            <${DateBox} date=${r.date} /><div className="main"><div className="title">${r.store || "Store"}</div><div className="sub">${r.category || ""}${r.note ? " · " + r.note : ""}</div></div><div className="end money" style=${{ fontWeight: 700 }}>${fm(num(r.amount))}</div></button>`)}</div>`
+          : html`<${Empty} title="No receipts this month" text="Add receipts once a week. They count as expenses in Money and show where you spend the most." />`}
+      </div>`
+    : html`<div className="card" style=${{ padding: 0 }}><div className="table-wrap"><table className="t"><thead><tr><th>Store</th><th className="r">This month</th><th className="r">This year</th><th className="r">Receipts</th></tr></thead>
+        <tbody>${stores.map((s) => { const rs = D.receipts.filter((r) => r.store === s); return html`<tr key=${s}><td style=${{ fontWeight: 600 }}>${s}</td>
+          <td className="r">${fm(sum(rs.filter((r) => monthKey(r.date) === monthKey(today())), (r) => num(r.amount)))}</td><td className="r">${fm(sum(rs.filter((r) => String(r.date).startsWith(yr)), (r) => num(r.amount)))}</td><td className="r">${rs.length}</td></tr>`; })}</tbody></table></div></div>
+        <div className="hint" style=${{ marginTop: "10px" }}>Add or remove stores in Setup. To compare prices between stores, open an ingredient.</div>`}
+  </div>`;
+}
+function ReceiptEditor({ r, ctx, close }) {
+  const { S, store, toast } = ctx;
+  const isNew = !r.id;
+  const [x, setX] = useState(() => ({ date: today(), store: (S.stores || [])[0] || "", category: "Ingredients", amount: "", note: "", ...r }));
+  const [confirm, setConfirm] = useState(false);
+  const set = (k) => (v) => setX((o) => ({ ...o, [k]: v }));
+  const save = async () => { if (!(num(x.amount) > 0)) { toast("Add the amount first."); return; } try { await store.write("receipts", x.id || newId(), { ...x, amount: num(x.amount) }); toast("Receipt saved"); close(); } catch (e) {} };
+  const del = async () => { try { await store.remove("receipts", x.id); toast("Receipt deleted"); close(); } catch (e) {} };
+  return html`<${Sheet} title=${isNew ? "Add a receipt" : "Edit receipt"} onClose=${close} foot=${html`
+      ${!isNew ? (confirm ? html`<div className="left"><${ConfirmDelete} what="this receipt" onYes=${del} onNo=${() => setConfirm(false)} /></div>` : html`<button className="btn danger left" onClick=${() => setConfirm(true)}>Delete</button>`) : null}
+      <button className="btn" onClick=${close}>Cancel</button><button className="btn primary" onClick=${save} disabled=${ctx.readOnly}>Save receipt</button>`}>
+    <${Field} label="Store"><${Chips} options=${S.stores || []} value=${x.store} onChange=${set("store")} /><//>
+    <div className="fields">
+      <${Field} label="Total on the receipt"><${Money} id="r-amt" value=${x.amount} onChange=${set("amount")} /><//>
+      <${Field} label="Date"><input id="r-date" type="date" className="input" value=${x.date} onChange=${(e) => set("date")(e.target.value)} /><//>
+    </div>
+    <${Field} label="What kind"><${Chips} options=${CATEGORIES} value=${x.category} onChange=${set("category")} /><//>
+    <${Field} label="Note (optional)"><input id="r-note" className="input" value=${x.note || ""} placeholder="Flour, butter, boxes…" onChange=${(e) => set("note")(e.target.value)} /><//>
+  <//>`;
+}
+
+function MoneyView({ ctx }) {
+  const { D, S, R, store, toast } = ctx;
+  const [mk, setMk] = useState(monthKey(today()));
+  const M = monthCalc(mk, D.months, D.receipts, S, R);
+  const [draft, setDraft] = useState({});
+  useEffect(() => setDraft({}), [mk]);
+  const val = (k) => (draft[k] !== undefined ? draft[k] : has(M.m[k]) ? String(M.m[k]) : "");
+  const saveFields = (keys) => {
+    const ks = keys.filter((k) => draft[k] !== undefined); if (!ks.length) return;
+    const next = { ...(D.months[mk] || {}) }; delete next.id; delete next.example;
+    for (const k of ks) { if (draft[k] === "") delete next[k]; else next[k] = num(draft[k]); }
+    store.write("months", mk, next).then(() => { toast("Saved"); setDraft((d) => { const n = { ...d }; ks.forEach((k) => delete n[k]); return n; }); }).catch(() => {});
+  };
+  const last6 = [-5, -4, -3, -2, -1, 0].map((n) => { const k = shiftMonth(mk, n); return { k, M: monthCalc(k, D.months, D.receipts, S, R) }; });
+  const maxAbs = Math.max(1, ...last6.map((x) => Math.abs(x.M.profit || 0)));
+  const yr = mk.slice(0, 4);
+  const ytd = Object.keys(D.months).filter((k) => k.startsWith(yr) && k <= mk).map((k) => monthCalc(k, D.months, D.receipts, S, R)).filter((x) => x.sales != null);
+  const rowsE = [["Supplies (from receipts)", M.purchases], ["Rent and bills", M.bills], ["Pay", M.pay], ["Loan payments", M.loans], ["Square loan", M.sq], ["Card fees", M.card], ["Other", M.other]];
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">Sales, expenses, profit</div><h1>Money</h1></div>
+      <div className="row"><button className="icon-btn" aria-label="Previous month" onClick=${() => setMk(shiftMonth(mk, -1))}><${Icon} name="left" size=${18} /></button>
+        <b style=${{ minWidth: "130px", textAlign: "center" }}>${monthLabel(mk)}</b><button className="icon-btn" aria-label="Next month" onClick=${() => setMk(shiftMonth(mk, 1))}><${Icon} name="right" size=${18} /></button></div></div>
+    <div className="grid2">
+      <div className="card stack">
+        <div><div className="eyebrow">${M.sales == null ? "Waiting for sales" : M.profit >= 0 ? "Profit" : "Short by"}</div>
+          <div className="big" style=${{ fontSize: "40px", color: M.sales == null ? "var(--muted)" : M.profit >= 0 ? "var(--ok)" : "var(--bad)" }}>${M.sales == null ? "–" : fm0(Math.abs(M.profit))}</div></div>
+        <${Field} label="Total sales from Square" hint="Square Dashboard › Reports › Sales summary › pick the month › Net sales"><${Money} id="mo-sales" value=${val("sales")} onChange=${(v) => setDraft((d) => ({ ...d, sales: v }))} /><//>
+        <div className="row" style=${{ marginTop: "-4px" }}><button className="btn small primary" onClick=${() => saveFields(["sales"])} disabled=${draft.sales === undefined || ctx.readOnly}>Save sales</button></div>
+        <div className="fields">
+          <${Field} label="Square loan taken this month"><${Money} id="mo-sq" value=${val("squareLoan")} onChange=${(v) => setDraft((d) => ({ ...d, squareLoan: v }))} /><//>
+          <${Field} label="Other expenses"><${Money} id="mo-other" value=${val("other")} onChange=${(v) => setDraft((d) => ({ ...d, other: v }))} /><//>
+        </div>
+        <div className="row"><button className="btn small" onClick=${() => saveFields(["squareLoan", "other"])} disabled=${(draft.squareLoan === undefined && draft.other === undefined) || ctx.readOnly}>Save expenses</button></div>
+      </div>
+      <div className="card">
+        <div className="card-head"><h2>Expenses</h2><span className="money" style=${{ fontWeight: 700 }}>${fm(M.expenses)}</span></div>
+        <div className="kv">${rowsE.map(([l, v]) => html`<${React.Fragment} key=${l}><span>${l}</span><span className="v">${fm(v)}</span><//>`)}
+          <span className="total">Total</span><span className="v total">${fm(M.expenses)}</span></div>
+        <div className="hint" style=${{ marginTop: "8px" }}>Rent, bills, pay, and loans come from Setup. Card fees are ${pct(S.cardFee)} of sales.</div>
+      </div>
+    </div>
+    <div className="card" style=${{ marginTop: "16px" }}>
+      <div className="card-head"><h2>Last 6 months</h2><span className="muted small">${yr} so far: sales ${fm0(sum(ytd, (x) => x.sales))} · ${sum(ytd, (x) => x.profit) >= 0 ? "profit" : "short by"} ${fm0(Math.abs(sum(ytd, (x) => x.profit)))}</span></div>
+      <div className="bars" role="img" aria-label="Profit or loss for the last 6 months">${last6.map(({ k, M: x }) => html`<div key=${k} className="bar">
+          <span className="money" style=${{ color: x.profit == null ? "var(--muted)" : x.profit >= 0 ? "var(--ok)" : "var(--bad)", fontWeight: 600 }}>${x.profit == null ? "–" : fm0(x.profit)}</span>
+          <i className=${x.profit == null ? "none" : x.profit < 0 ? "neg" : ""} style=${{ height: x.profit == null ? "4px" : Math.max(4, (Math.abs(x.profit) / maxAbs) * 110) + "px" }}></i>
+          <span className="lbl">${monthLabel(k, true)}</span></div>`)}</div>
+      <div className="hint" style=${{ marginTop: "8px" }}>Green = profit, red = loss. Grey = sales not added yet.</div>
+    </div>
+  </div>`;
+}
+
+function SetupView({ ctx }) {
+  const { S, store, toast } = ctx;
+  const [s, setS] = useState(S);
+  const [dirty, setDirty] = useState(false);
+  const [exConfirm, setExConfirm] = useState(false);
+  useEffect(() => { if (!dirty) setS(S); }, [S]);
+  const set = (k) => (v) => { setS((x) => ({ ...x, [k]: v })); setDirty(true); };
+  const R = rates(s);
+  const listEdit = (key, label) => html`<div className="stack">${(s[key] || []).map((b, i) => html`<div key=${i} className="row" style=${{ flexWrap: "nowrap" }}>
+      <input id=${key + "-n" + i} className="input" value=${b.name} onChange=${(e) => set(key)(s[key].map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+      <div style=${{ width: "150px", flex: "none" }}><${Money} id=${key + "-a" + i} value=${b.amount} onChange=${(v) => set(key)(s[key].map((x, j) => (j === i ? { ...x, amount: v } : x)))} /></div>
+      <button className="icon-btn" aria-label=${"Remove " + b.name} onClick=${() => set(key)(s[key].filter((_, j) => j !== i))}><${Icon} name="close" size=${16} /></button></div>`)}
+    <div><button className="btn small" onClick=${() => set(key)([...(s[key] || []), { name: "", amount: "" }])}><${Icon} name="plus" size=${16} /> Add ${label}</button></div></div>`;
+  const save = async () => {
+    const data = { ...s, bills: (s.bills || []).filter((b) => b.name).map((b) => ({ name: b.name, amount: num(b.amount) })),
+      loans: (s.loans || []).filter((b) => b.name).map((b) => ({ name: b.name, amount: num(b.amount) })),
+      staffPay: num(s.staffPay), ownerPay: num(s.ownerPay), hours: num(s.hours), cardFee: num(s.cardFee), targetProfit: num(s.targetProfit),
+      roundTo: num(s.roundTo), rushPct: num(s.rushPct), delBase: num(s.delBase), delMile: num(s.delMile), depositPct: num(s.depositPct),
+      stores: (s.stores || []).map((x) => x.trim()).filter(Boolean) };
+    try { await store.write("settings", "main", data); setDirty(false); toast("Setup saved"); } catch (e) {}
+  };
+  const [newStore, setNewStore] = useState("");
+  return html`<div>
+    <div className="page-head"><div><div className="eyebrow">Change these when your bills or prices change</div><h1>Setup</h1></div>
+      <button className="btn primary" onClick=${save} disabled=${!dirty || ctx.readOnly}>${dirty ? "Save changes" : "Saved"}</button></div>
+    <div className="grid2">
+      <div className="card stack"><h2>Monthly bills</h2><div className="hint">Rent, utilities, phone, insurance, website, permits… Not ingredients: recipes count those.</div>${listEdit("bills", "a bill")}
+        <div className="spread"><b>Total</b><b className="money">${fm(R.bills)}</b></div></div>
+      <div className="card stack"><h2>Pay</h2>
+        <div className="fields"><${Field} label="Staff pay per month"><${Money} id="s-staff" value=${s.staffPay} onChange=${set("staffPay")} /><//>
+          <${Field} label="Your own pay per month" hint=${num(s.ownerPay) > 0 ? null : "Please fill this in. If it's 0, items look more profitable than they are."}><${Money} id="s-owner" value=${s.ownerPay} onChange=${set("ownerPay")} /><//></div>
+        <${Field} label="Hours spent making products per month" hint="Mixing, baking, decorating, packing. Not time at the counter. Rent and pay are spread over these hours."><${Num} id="s-hours" value=${s.hours} onChange=${set("hours")} after="hours" /><//></div>
+      <div className="card stack"><h2>Loans</h2>${listEdit("loans", "a loan")}
+        <${Field} label="Count loan payments in menu prices?" hint="No = true cost of making each item. Yes = prices also help pay the loans. Money always counts them."><${Chips} options=${["No", "Yes"]} value=${s.includeLoans ? "Yes" : "No"} onChange=${(v) => set("includeLoans")(v === "Yes")} /><//>
+        <div className="hint">The Square loan (taken from sales) is added each month in Money.</div></div>
+      <div className="card stack"><h2>Prices</h2>
+        <div className="fields"><${Field} label="Profit goal" hint="Kept after all costs. 10–20% is common."><${Pct} id="s-profit" value=${s.targetProfit} onChange=${set("targetProfit")} /><//>
+          <${Field} label="Card fee" hint="Square fees ÷ sales (about 3.2%)"><${Pct} id="s-card" value=${s.cardFee} onChange=${set("cardFee")} /><//>
+          <${Field} label="Round prices up to"><${Money} id="s-round" value=${s.roundTo} onChange=${set("roundTo")} /><//></div></div>
+      <div className="card stack"><h2>Custom orders</h2>
+        <div className="fields"><${Field} label="Rush fee"><${Pct} id="s-rush" value=${s.rushPct} onChange=${set("rushPct")} /><//>
+          <${Field} label="Deposit to ask for"><${Pct} id="s-dep" value=${s.depositPct} onChange=${set("depositPct")} /><//>
+          <${Field} label="Delivery base fee"><${Money} id="s-delb" value=${s.delBase} onChange=${set("delBase")} /><//>
+          <${Field} label="Delivery per mile"><${Money} id="s-delm" value=${s.delMile} onChange=${set("delMile")} /><//></div>
+        <div className="hint">These start as examples. Set your own.</div></div>
+      <div className="card stack"><h2>Stores</h2><div className="chips">${(s.stores || []).map((x, i) => html`<button key=${x + i} type="button" onClick=${() => set("stores")(s.stores.filter((_, j) => j !== i))} aria-label=${"Remove " + x}>${x} ✕</button>`)}</div>
+        <div className="row" style=${{ flexWrap: "nowrap" }}><input id="s-newstore" className="input" placeholder="Add a store" value=${newStore} onChange=${(e) => setNewStore(e.target.value)} />
+          <button className="btn" onClick=${() => { if (newStore.trim()) { set("stores")([...(s.stores || []), newStore.trim()]); setNewStore(""); } }}>Add</button></div></div>
+    </div>
+    <div className="card stack" style=${{ marginTop: "16px" }}>
+      <div className="card-head" style=${{ margin: 0 }}><h2>Invoice details</h2></div>
+      <div className="hint">These show at the top and bottom of every invoice.</div>
+      <div className="fields">
+        <${Field} label="Business name"><input id="s-bizname" className="input" value=${s.bizName || ""} onChange=${(e) => set("bizName")(e.target.value)} /><//>
+        <${Field} label="Address" hint="Please check this is right."><input id="s-bizaddr" className="input" value=${s.bizAddress || ""} onChange=${(e) => set("bizAddress")(e.target.value)} /><//>
+        <${Field} label="Phone"><input id="s-bizphone" className="input" value=${s.bizPhone || ""} onChange=${(e) => set("bizPhone")(e.target.value)} /><//>
+        <${Field} label="Email"><input id="s-bizemail" className="input" value=${s.bizEmail || ""} onChange=${(e) => set("bizEmail")(e.target.value)} /><//>
+        <${Field} label="How customers can pay you" full=${true} hint="For example: card or cash at pickup, Zelle to ..., or the Square payment link you send."><textarea id="s-payinfo" className="input" value=${s.payInfo || ""} onChange=${(e) => set("payInfo")(e.target.value)} /><//>
+        <${Field} label="Thank-you line" full=${true}><input id="s-note" className="input" value=${s.invoiceNote || ""} onChange=${(e) => set("invoiceNote")(e.target.value)} /><//>
+      </div>
+    </div>
+    <div className="card" style=${{ marginTop: "16px" }}>
+      <div className="card-head"><h2>What your time costs</h2></div>
+      <div className="grid3"><div><div className="eyebrow">Rent and bills</div><div className="big">${fm(R.overhead)}</div><div className="hint">per baking hour</div></div>
+        <div><div className="eyebrow">Pay</div><div className="big">${fm(R.labor)}</div><div className="hint">per baking hour</div></div>
+        <div><div className="eyebrow">Total</div><div className="big" style=${{ color: "var(--accent)" }}>${fm(R.perHour)}</div><div className="hint">per baking hour (${fm(R.perMin)} a minute)</div></div></div>
+    </div>
+    <div className="card" style=${{ marginTop: "16px" }}>
+      <div className="card-head"><h2>Example data</h2></div>
+      <div className="hint" style=${{ marginBottom: "10px" }}>Load made-up orders, customers, a recipe, receipts, and sales to see how everything works. Remove them before you start for real. Your own entries are never touched.</div>
+      <div className="row"><button className="btn" onClick=${ctx.loadExamples} disabled=${ctx.readOnly}>Load examples</button>
+        ${exConfirm ? html`<${ConfirmDelete} what="all example data" onYes=${() => { setExConfirm(false); ctx.removeExamples(); }} onNo=${() => setExConfirm(false)} />` : html`<button className="btn danger" onClick=${() => setExConfirm(true)} disabled=${ctx.readOnly}>Remove examples</button>`}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- app ---------------- */
+const VIEWS = [["today", "Today"], ["orders", "Orders"], ["customers", "Customers"], ["menu", "Menu"], ["supplies", "Supplies"], ["money", "Money"]];
+const parseHash = () => { const h = (location.hash || "").replace("#", ""); const [v, sub] = h.split("-"); return { view: [...VIEWS.map((x) => x[0]), "setup"].includes(v) ? v : "today", sub: sub || "" }; };
+
+function App() {
+  const [toastMsg, setToastMsg] = useState(null);
+  const toastTimer = useRef(null);
+  const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToastMsg(null), 2600); }, []);
+  const { st, write, remove } = useStore(toast);
+  const [route, setRoute] = useState(parseHash);
+  const [modals, setModals] = useState([]);
+  useEffect(() => { const f = () => setRoute(parseHash()); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  const go = (view, sub) => { const h = view + (sub ? "-" + sub : ""); try { location.hash = h; } catch (e) {} setRoute({ view, sub: sub || "" }); window.scrollTo(0, 0); };
+  const open = (m) => setModals((x) => [...x, m]);
+  const closeTop = () => setModals((x) => x.slice(0, -1));
+
+  const S = st.settings || DEFAULT_SETTINGS;
+  const R = useMemo(() => rates(S), [S]);
+  const D = useMemo(() => {
+    const ingMap = Object.fromEntries(st.ingredients.map((i) => [i.id, i]));
+    const menuCalcs = [...st.menu].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((it) => ({ it, c: menuCalc(it, ingMap, R, S) }));
+    return { orders: st.orders, customerDocs: st.customers, customers: buildCustomers(st.customers, st.orders), ingredients: st.ingredients, ingMap,
+      menu: [...st.menu].sort((a, b) => String(a.name).localeCompare(String(b.name))), menuCalcs, receipts: st.receipts, months: st.months };
+  }, [st, R, S]);
+
+  const loadExamples = async () => {
+    const docs = exampleDocs();
+    toast("Loading examples…");
+    try { for (const [c, id, d] of docs) await write(c, id, d); if (!st.ingredients.find((i) => i.id === "gummy")) await write("ingredients", "gummy", { name: "Lemon gummy topper", store: "", price: 0.5, amount: 1, unit: "each" }); toast("Examples loaded"); } catch (e) {}
+  };
+  const removeExamples = async () => {
+    try {
+      for (const c of ["orders", "customers", "ingredients", "menu", "receipts"]) for (const d of st[c]) if (d.example) await remove(c, d.id);
+      for (const k in st.months) if (st.months[k].example) await remove("months", k);
+      toast("Examples removed");
+    } catch (e) {}
+  };
+  const replaceTop = (m) => setModals((x) => [...x.slice(0, -1), m]);
+  const ctx = { D, S, R, st, store: { write, remove }, toast, open, go, replaceTop, loadExamples, removeExamples, readOnly: st.readOnly };
+
+  const loading = st.mode === "loading";
+  const view = route.view;
+  let body;
+  if (loading) body = html`<div className="boot"><b>Suga's</b>Opening your orders, recipes, and money…</div>`;
+  else if (view === "orders") body = html`<${OrdersView} ctx=${ctx} />`;
+  else if (view === "customers") body = html`<${CustomersView} ctx=${ctx} />`;
+  else if (view === "menu") body = html`<${MenuView} ctx=${ctx} sub=${route.sub} />`;
+  else if (view === "supplies") body = html`<${SuppliesView} ctx=${ctx} sub=${route.sub} />`;
+  else if (view === "money") body = html`<${MoneyView} ctx=${ctx} />`;
+  else if (view === "setup") body = html`<${SetupView} ctx=${ctx} />`;
+  else body = html`<${TodayView} ctx=${ctx} />`;
+
+  const renderModal = (m, i) => {
+    const close = closeTop;
+    const key = "m" + i;
+    if (m.type === "order") return html`<${OrderEditor} key=${key} order=${m.order} ctx=${ctx} close=${close} />`;
+    if (m.type === "price") return html`<${PriceIt} key=${key} ctx=${ctx} close=${close} openOrder=${(o) => setModals((x) => [...x.slice(0, -1), { type: "order", order: o }])} />`;
+    if (m.type === "customer") return html`<${CustomerEditor} key=${key} name=${m.name} ctx=${ctx} close=${close} />`;
+    if (m.type === "menuItem") return html`<${MenuEditor} key=${key} item=${m.item} ctx=${ctx} close=${close} />`;
+    if (m.type === "ingredient") return html`<${IngredientEditor} key=${key} ing=${m.ing} ctx=${ctx} close=${close} />`;
+    if (m.type === "receipt") return html`<${ReceiptEditor} key=${key} r=${m.r} ctx=${ctx} close=${close} />`;
+    if (m.type === "invoice") return html`<${InvoiceSheet} key=${key} orderId=${m.orderId} ctx=${ctx} close=${close} />`;
+    return null;
+  };
+  const tabBtn = (cls) => ([k, l]) => html`<button key=${k} className=${cls + (view === k ? " on" : "")} aria-current=${view === k ? "page" : null} onClick=${() => go(k)}><${Icon} name=${k} size=${cls === "tab" ? 18 : 22} /><span>${l}</span></button>`;
+  return html`<${React.Fragment}>
+    <header className="top"><div className="top-in">
+      <div className="brand"><span className="mark">Suga's</span><span className="sub">Bakery Manager</span></div>
+      <nav className="tabs" aria-label="Main">${VIEWS.map(tabBtn("tab"))}</nav>
+      <button className=${"icon-btn" + (view === "setup" ? " on" : "")} aria-label="Setup" onClick=${() => go("setup")}><${Icon} name="setup" /></button>
+    </div></header>
+    <main>
+      ${st.mode === "local" ? html`<div className="banner warn">Preview with example data. Changes here are not saved. Open the shared link in Claude, signed in, to use it for real.</div>` : null}
+      ${st.readOnly ? html`<div className="banner">You can look around, but you don't have permission to change anything here.</div>` : null}
+      ${st.slow && !st.error ? html`<div className="banner warn">Your saved data is taking a while to load. It may be out of date until it finishes.</div>` : null}
+      ${st.error ? html`<div className="banner warn">Saved data can't be reached right now. Reopen the page in a minute.</div>` : null}
+      ${body}
+    </main>
+    <nav className="bottom" aria-label="Main">${VIEWS.map(tabBtn("b"))}</nav>
+    ${modals.map(renderModal)}
+    ${toastMsg ? html`<div className="toast" role="status">${toastMsg}</div>` : null}
+  <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById("app")).render(html`<${App} />`);
+})();
+</script>
+
+</body></html>
